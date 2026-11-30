@@ -33,6 +33,7 @@ import {
 } from "./services/api.js";
 import { multiplayerClient } from "./services/multiplayer.js";
 import { clearSession, readSession } from "./site/services/authStorage.js";
+import { DEV_MODE, debug, debugThrottled } from "./services/debugLog.js";
 import "./App.css";
 
 const DEFAULT_MISSION = {
@@ -264,7 +265,7 @@ export default function App() {
         // In @colyseus/sdk 0.18 the client's own id is `room.sessionId`.
         // The server keys state.players by this same client.sessionId.
         myPlayerId.current = room.sessionId;
-        console.log(`[Multiplayer] Joined room ${room.roomId ?? room.id}, player ID: ${room.sessionId}`);
+        debug("multiplayer", "Joined room", { roomId: room.roomId ?? room.id });
       }
     })();
 
@@ -277,18 +278,24 @@ export default function App() {
   // Set up multiplayer state change listener
   const handleMultiplayerState = useCallback((state) => {
     if (!state || !state.players) {
-      console.log("[Multiplayer] State update: no state or players");
+      if (DEV_MODE) debugThrottled("multiplayer", "missing-state", 10000, "State update without players");
       return;
     }
 
     const myId = myPlayerId.current;
-    console.log("[Multiplayer] State update - myId:", myId, "players count:", state.players.size);
+    // State patches arrive many times per second. Only a coarse count is
+    // logged, and only in development; per-player coordinates are never logged
+    // here (see debugMovement for the throttled local-movement trace).
+    if (DEV_MODE) {
+      debugThrottled("multiplayer", "state", 5000, "State patch", {
+        players: state.players.size,
+      });
+    }
 
     const remotePlayersList = {};
     // MapSchema is iterable but not plain object - convert it
     for (const [id, player] of state.players) {
       if (id === myId) continue; // Skip myself
-      console.log(`[Multiplayer] Remote player: ${player.name || id}, pos: ${player.x.toFixed(2)}, ${player.z.toFixed(2)}`);
       remotePlayersList[id] = {
         id,
         name: player.name || `Player-${String(id).slice(0, 8)}`,

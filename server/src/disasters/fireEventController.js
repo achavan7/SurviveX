@@ -1,6 +1,8 @@
 // Server-side fire event controller
 // Coordinates fire outbreaks across multiplayer sessions
 
+import { debug } from "../utils/logger.js";
+
 /**
  * Fire Event Controller
  * Manages server-side fire outbreak events for disaster simulation
@@ -75,7 +77,8 @@ export class FireEventController {
     if (this.room && this.room.broadcast) {
       this.room.broadcast("disasterEvent", event);
     }
-    console.log(`[FireEvent] Broadcasting to room ${roomId}:`, event);
+    // Never log the whole event: it contains world positions and fire ids.
+    debug("fire", "Broadcasting event", { roomId, type: event?.type });
   }
 
   // Simulate natural fire spread to clients

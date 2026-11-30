@@ -1,6 +1,14 @@
 // Multiplayer client service using Colyseus SDK 0.18
 // Must match server's colyseus version exactly
 
+import {
+  DEV_MODE,
+  debug,
+  debugMovement,
+  logError,
+  logWarn,
+} from "./debugLog.js";
+
 const IsBrowser = typeof window !== "undefined";
 
 function toWsUrl(url) {
@@ -39,11 +47,11 @@ class MultiplayerClient {
       const { Client } = await import("@colyseus/sdk");
       this.Client = Client;
       const wsUrl = resolveWsUrl();
-      console.log("[Multiplayer] Connecting to", wsUrl);
+      debug("multiplayer", "Connecting", { endpoint: wsUrl });
       this.client = new Client(wsUrl);
       return true;
     } catch {
-      console.warn("[Multiplayer] @colyseus/sdk not available, using local mode");
+      logWarn("multiplayer", "@colyseus/sdk not available, using local mode");
       return false;
     }
   }
@@ -59,11 +67,11 @@ class MultiplayerClient {
         spawnZ,
       });
 
-      console.log(`[Multiplayer] Joined room ${this.room.roomId ?? this.room.id}`);
+      debug("multiplayer", "Joined room", { roomId: this.room.roomId ?? this.room.id });
       this.setupRoomListeners();
       return this.room;
     } catch (e) {
-      console.error("[Multiplayer] Join failed", e);
+      logError("multiplayer", "Join failed", e);
       return null;
     }
   }
@@ -75,16 +83,18 @@ class MultiplayerClient {
       if (this.onStateChange) this.onStateChange(state);
     });
 
+    // Event payloads contain player identities; log only the event type in
+    // development, never the raw message.
     this.room.onMessage("disasterStart", (message) => {
-      console.log(`[Multiplayer] Disaster started:`, message);
+      if (DEV_MODE) debug("multiplayer", "Disaster event", { type: message?.type });
     });
 
-    this.room.onMessage("playerJoined", (message) => {
-      console.log(`[Multiplayer] playerJoined:`, message);
+    this.room.onMessage("playerJoined", () => {
+      if (DEV_MODE) debug("multiplayer", "Player joined event");
     });
 
-    this.room.onMessage("playerLeft", (message) => {
-      console.log(`[Multiplayer] playerLeft:`, message);
+    this.room.onMessage("playerLeft", () => {
+      if (DEV_MODE) debug("multiplayer", "Player left event");
     });
   }
 
@@ -94,6 +104,9 @@ class MultiplayerClient {
    */
   sendMove(x, y, z, rotY) {
     if (!this.room) return;
+    // Called every rendered frame. The logger returns before allocating in
+    // production and throttles to 1 Hz in development.
+    debugMovement(x, y, z, rotY);
     this.room.send("move", { x, y, z, rotY });
   }
 

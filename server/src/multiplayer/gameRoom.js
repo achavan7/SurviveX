@@ -2,6 +2,7 @@
 import { Room } from "colyseus";
 import { SessionState, Player } from "./playerSchema.js";
 import { disasterServer } from "../disasters/disasterServer.js";
+import { debug, warnThrottled } from "../utils/logger.js";
 
 export class GameRoom extends Room {
   onCreate(options) {
@@ -24,7 +25,7 @@ export class GameRoom extends Room {
       this.handleClientMessage(client, type, message)
     );
 
-    console.log(`[GameRoom] Created room ${this.state.sessionId}`);
+    debug("room", "Room created", { missionCode: this.state.missionCode });
   }
 
   onJoin(client, options) {
@@ -39,7 +40,7 @@ export class GameRoom extends Room {
     player.lastUpdate = Date.now();
 
     this.state.players.set(client.sessionId, player);
-    console.log(`[GameRoom] Player ${player.name} joined`);
+    debug("room", "Player joined", { players: this.state.players.size });
 
     // Notify room of new player
     this.broadcast("playerJoined", {
@@ -52,12 +53,12 @@ export class GameRoom extends Room {
     const player = this.state.players.get(client.sessionId);
     if (player) {
       this.state.players.delete(client.sessionId);
-      console.log(`[GameRoom] Player ${player.name} left`);
+      debug("room", "Player left", { players: this.state.players.size });
     }
   }
 
   onDispose() {
-    console.log(`[GameRoom] Room ${this.state.sessionId} disposed`);
+    debug("room", "Room disposed", { missionCode: this.state.missionCode });
     disasterServer.clear();
   }
 
@@ -96,7 +97,10 @@ export class GameRoom extends Room {
         break;
 
       default:
-        console.warn(`[GameRoom] Unknown message type: ${type}`);
+        // A client can spam unknown types; keep the warning but throttle it.
+        warnThrottled("room", `unknown:${type}`, 10000, "Unknown message type", {
+          type,
+        });
     }
   }
 

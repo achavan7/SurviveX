@@ -1,5 +1,6 @@
 // Main disaster server controller - coordinates all disaster events
 import { fireEventController } from "./fireEventController.js";
+import { debug, warnThrottled } from "../utils/logger.js";
 
 export class DisasterServer {
   constructor() {
@@ -15,7 +16,7 @@ export class DisasterServer {
 
   // Trigger a disaster event (from client or randomly)
   triggerFromClient(type) {
-    console.log(`[DisasterServer] Client-triggered ${type} disaster`);
+    debug("disaster", "Client disaster request", { type });
     this.triggerDisaster(type);
   }
 
@@ -25,7 +26,9 @@ export class DisasterServer {
 
     const validTypes = ["earthquake", "fire"];
     if (!validTypes.includes(type)) {
-      console.warn(`[DisasterServer] Invalid disaster type: ${type}`);
+      warnThrottled("disaster", "invalid-type", 10000, "Invalid disaster type", {
+        type,
+      });
       return;
     }
 
@@ -43,7 +46,10 @@ export class DisasterServer {
       duration: this.activeDisaster.duration
     });
 
-    console.log(`[DisasterServer] Triggered ${type} disaster`);
+    debug("disaster", "Disaster triggered", {
+      type,
+      duration: this.activeDisaster.duration,
+    });
 
     // Auto-end the disaster
     if (this.activeDisaster.duration > 0) {
@@ -58,7 +64,7 @@ export class DisasterServer {
     if (!this.activeDisaster || !this.room) return;
 
     const type = this.activeDisaster.type;
-    console.log(`[DisasterServer] Ending ${type} disaster`);
+    debug("disaster", "Disaster ending", { type });
 
     this.room.broadcast("disasterEnd", { type });
 

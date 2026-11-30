@@ -4,6 +4,7 @@ import { disconnectDatabase } from "./config/database.js";
 import { Server, matchMaker } from "colyseus";
 import { monitor } from "@colyseus/monitor";
 import { GameRoom } from "./multiplayer/gameRoom.js";
+import { error as logError, info, warn as logWarn } from "./utils/logger.js";
 import http from "http";
 
 // Colyseus 0.18 installs one CORS listener on the shared HTTP server that runs
@@ -62,10 +63,11 @@ app.use("/colyseus", monitor());
 // Colyseus' /matchmake/* routes onto the HTTP server. Requests for any other
 // path still fall through to the Express app (/api, /colyseus).
 gameServer.listen(config.port, () => {
-  console.log(`[survivex-api] listening on http://localhost:${config.port}`);
-  console.log(`[survivex-api] environment: ${config.nodeEnv}`);
-  console.log(`[survivex-api] allowed origins: ${config.corsOrigins.join(", ")}`);
-  console.log(`[survivex-api] Colyseus WebSocket ready`);
+  // Operational startup information: always emitted, never contains secrets.
+  info("startup", `Listening on http://localhost:${config.port}`);
+  info("startup", "Environment", { environment: config.nodeEnv });
+  info("startup", "Allowed origins", { origins: config.corsOrigins });
+  info("startup", "Colyseus WebSocket ready");
 });
 
 // nodemon sends SIGUSR2 on restart; Ctrl+C sends SIGINT. Closing the server
@@ -82,14 +84,14 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGUSR2"]) {
     if (shuttingDown) return; // second Ctrl+C is ignored, not an error
     shuttingDown = true;
 
-    console.log(`\n[survivex-api] ${signal} received, shutting down.`);
+    info("shutdown", `${signal} received, shutting down.`);
 
     // Release the PostgreSQL pool once the HTTP server has stopped.
     server.close(async () => {
       await disconnectDatabase().catch((error) =>
-        console.error("[survivex-api] failed to close the database pool:", error)
+        logError("shutdown", "Failed to close the database pool", error)
       );
-      console.log("[survivex-api] shutdown complete");
+      info("shutdown", "Shutdown complete");
       process.exit(0);
     });
 
@@ -98,7 +100,7 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGUSR2"]) {
     server.closeIdleConnections();
 
     setTimeout(() => {
-      console.warn("[survivex-api] forcing shutdown after timeout");
+      logWarn("shutdown", "Forcing shutdown after timeout");
       server.closeAllConnections();
       process.exit(1);
     }, 5000).unref();
@@ -107,11 +109,12 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGUSR2"]) {
 
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {
-    console.error(
-      `[survivex-api] port ${config.port} is already in use. Stop the other process or change PORT in server/.env.`
+    logError(
+      "startup",
+      `Port ${config.port} is already in use. Stop the other process or change PORT in server/.env.`
     );
   } else {
-    console.error("[survivex-api] failed to start:", error);
+    logError("startup", "Failed to start", error);
   }
   process.exit(1);
 });

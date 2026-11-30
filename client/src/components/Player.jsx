@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { clampToRoom, resolveObstacle } from "../game/collision.js";
 import { DESKS, EMERGENCY_PROPS, OBSTACLES, PLAYER_SPAWN, ROOM_BOUNDS } from "../scenes/classroomLayout.js";
+import { DEV_MODE, debugThrottled } from "../services/debugLog.js";
 
 const MOVE_SPEED = 4; // units per second
 const TURN_SPEED = 14; // how quickly the character turns to face a new direction
@@ -132,7 +133,13 @@ export default function Player({ bodyRef, active = true, activeProp, setActivePr
         currentActiveProp = prop;
         if (pressed.KeyF) {
           updateActiveProp(prop);
-          console.log(`Picked up: ${prop.label}`);
+          // This branch can run on every frame while F is held, so the
+          // diagnostic is development-only and throttled.
+          if (DEV_MODE) {
+            debugThrottled("player", "pickup", 2000, "Prop interaction", {
+              label: prop.label,
+            });
+          }
         }
         break;
       }
