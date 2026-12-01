@@ -1,4 +1,4 @@
-import { config } from "../config/env.js";
+import { error as logError } from "../utils/logger.js";
 
 // Central error handler. Express recognises it as an error handler because it
 // takes four arguments, and it must be registered LAST, after every route.
@@ -26,14 +26,12 @@ export function errorHandler(error, _req, res, next) {
   // or infrastructure failure: log it, but return a generic message.
   const isOperational = error instanceof Error && error.isOperational === true;
   if (!isOperational && statusCode >= 500) {
-    console.error("[error]", error);
+    // Preserve the failure in server logs (with redaction and a dev-only
+    // stack), but never expose it in the HTTP response.
+    logError("http", "Unhandled request error", error);
     code = "INTERNAL_ERROR";
     message = "An unexpected error occurred.";
     details = undefined;
-  }
-
-  if (!config.isProduction && error.stack) {
-    console.error("[error]", error.stack);
   }
 
   res.status(statusCode).json({

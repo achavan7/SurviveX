@@ -1,63 +1,8 @@
-import { DESKS, ROOM, TEACHER_DESK, EMERGENCY_PROPS } from "./classroomLayout.js";
-
-// Tabletop sits at y = 1.05 with 0.14 thickness, so the legs run from the floor
-// (0) up to 0.98 — flush under the tabletop instead of poking through it.
-const TABLETOP_Y = 1.05;
-const TABLETOP_THICKNESS = 0.14;
-const LEG_HEIGHT = TABLETOP_Y - TABLETOP_THICKNESS / 2;
-const LEG_Y = LEG_HEIGHT / 2;
-
-function Desk({ position }) {
-  return (
-    <group position={position}>
-      {/* Tabletop */}
-      <mesh position={[0, TABLETOP_Y, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.8, TABLETOP_THICKNESS, 0.9]} />
-        <meshStandardMaterial color="#B98250" roughness={0.75} />
-      </mesh>
-
-      {/* Four legs */}
-      {[-0.72, 0.72].map((x) =>
-        [-0.32, 0.32].map((z) => (
-          <mesh
-            key={`${x}-${z}`}
-            position={[x, LEG_Y, z]}
-            castShadow
-          >
-            <boxGeometry args={[0.09, LEG_HEIGHT, 0.09]} />
-            <meshStandardMaterial color="#505B68" />
-          </mesh>
-        ))
-      )}
-
-      {/* Chair seat */}
-      <mesh position={[0, 0.55, 0.95]} castShadow receiveShadow>
-        <boxGeometry args={[0.75, 0.12, 0.7]} />
-        <meshStandardMaterial color="#3977A8" />
-      </mesh>
-
-      {/* Chair backrest */}
-      <mesh position={[0, 1, 1.25]} castShadow>
-        <boxGeometry args={[0.75, 0.85, 0.12]} />
-        <meshStandardMaterial color="#3977A8" />
-      </mesh>
-
-      {/* Chair legs */}
-      {[-0.28, 0.28].map((x) =>
-        [0.7, 1.2].map((z) => (
-          <mesh
-            key={`${x}-${z}`}
-            position={[x, 0.27, z]}
-            castShadow
-          >
-            <boxGeometry args={[0.07, 0.5, 0.07]} />
-            <meshStandardMaterial color="#505B68" />
-          </mesh>
-        ))
-      )}
-    </group>
-  );
-}
+import { ROOM, TEACHER_DESK, EMERGENCY_PROPS } from "./classroomLayout.js";
+import { useState } from "react";
+import * as THREE from "three";
+import { hazardsRegistry } from "../game/hazards.js";
+import { SmokeCloud } from "../components/ParticleSystem.jsx";
 
 function Window({ position }) {
   return (
@@ -87,6 +32,24 @@ function Window({ position }) {
 export default function Classroom({ activeProp = null } = {}) {
   const halfWidth = ROOM.width / 2;
   const halfDepth = ROOM.depth / 2;
+  // The registry is the source of truth. Initializing lazily avoids a state
+  // update in an effect and keeps StrictMode's double render from adding a
+  // second fire with the same id.
+  const [fireHazard] = useState(() => {
+    const extinguisher = EMERGENCY_PROPS.find(
+      (prop) => prop.type === "fire-extinguisher"
+    );
+    if (!extinguisher) return null;
+
+    return (
+      hazardsRegistry.getHazard("fire-hallway") ??
+      hazardsRegistry.addHazard(
+        "fire-hallway",
+        new THREE.Vector3(...extinguisher.position),
+        { maxSpreadZones: 2, baseIntensity: 0.8 }
+      )
+    );
+  });
 
   return (
     <>
@@ -166,7 +129,7 @@ export default function Classroom({ activeProp = null } = {}) {
               <meshStandardMaterial color={isActive ? "#22c55e" : "#dc2626"} roughness={isActive ? 0.2 : 0.3} />
             </mesh>
             <mesh position={[0, isActive ? 0.55 : 0.5, 0]}>
-              <cylinderGeometry args={[isActive ? 0.1, isActive ? 0.22 : 0.2, isActive ? 0.25 : 0.2, 16]} />
+              <cylinderGeometry args={[isActive ? 0.1 : 0.1, isActive ? 0.22 : 0.2, isActive ? 0.25 : 0.2, 16]} />
               <meshStandardMaterial color="#1e293b" />
             </mesh>
             {isActive && (
@@ -200,6 +163,11 @@ export default function Classroom({ activeProp = null } = {}) {
         <boxGeometry args={[0.25, ROOM.height, ROOM.hallwayDepth]} />
         <meshStandardMaterial color="#D4E0E5" />
       </mesh>
+
+      {/* Fire hazard in hallway - emits smoke when active */}
+      {fireHazard && (
+        <SmokeCloud hazard={fireHazard} />
+      )}
     </>
   );
 }

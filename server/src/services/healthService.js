@@ -1,6 +1,7 @@
 // Health checks. A service owns the "how", the controller only shapes a reply.
 
 import { getPrisma, isDatabaseConfigured } from "../config/database.js";
+import { warnThrottled } from "../utils/logger.js";
 
 const QUERY_TIMEOUT_MS = 2000;
 
@@ -107,9 +108,11 @@ export async function checkDatabase() {
       latencyMs: Math.round(performance.now() - startedAt),
     };
   } catch (error) {
-    // The API is up, its dependency isn't. Log the detail, report the summary.
-    // (A health endpoint gets polled, so keep the log to one line.)
-    console.error("[health] database check failed:", error.message);
+    // The API is up, its dependency isn't. Keep one redacted line per 30 s
+    // instead of one line per health-check poll during an outage.
+    warnThrottled("health", "db-check", 30000, "Database check failed", {
+      message: error.message,
+    });
 
     if (error instanceof Error && error.message === "DATABASE_TIMEOUT") {
       return {

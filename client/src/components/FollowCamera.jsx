@@ -1,15 +1,14 @@
 import { useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-// Where the camera sits relative to the player (behind and above).
-const CAMERA_OFFSET = new THREE.Vector3(0, 8, 10.5);
-
-// Height on the player that the camera looks at.
-const LOOK_AT_HEIGHT = 1.2;
+// Default (classroom) framing.
+const DEFAULT_OFFSET = new THREE.Vector3(0, 8, 10.5);
+const DEFAULT_LOOK_AT_HEIGHT = 1.2;
 
 // Higher = camera catches up faster. 6 keeps it smooth but responsive.
 const FOLLOW_SPEED = 6;
+const SHAKE_INTENSITY = 0.25;
 
 /**
  * Third-person follow camera.
@@ -17,21 +16,33 @@ const FOLLOW_SPEED = 6;
  * Each frame it works out where the camera *should* be based on the player's
  * position, then eases towards that spot instead of snapping to it. The easing
  * uses `1 - Math.exp(-speed * delta)` so the motion feels the same at 60fps and
- * 144fps.
+ * 144fps. Earthquake shake is added to the target before easing, so the camera
+ * never accumulates a permanent offset from all those random jitters.
  */
-export default function FollowCamera({ targetRef, disasterState = "none" }) {
-  const { camera } = useThree();
+export default function FollowCamera({
+  targetRef,
+  disasterState = "none",
+  offset,
+  lookAtHeight,
+}) {
   const desiredPosition = useRef(new THREE.Vector3());
   const lookAtTarget = useRef(new THREE.Vector3());
 
-  useFrame((state, delta) => {
+  const camOffset = offset
+    ? new THREE.Vector3(offset[0], offset[1], offset[2])
+    : DEFAULT_OFFSET;
+  const camLookAtHeight =
+    typeof lookAtHeight === "number" ? lookAtHeight : DEFAULT_LOOK_AT_HEIGHT;
+
+  useFrame(({ camera }, delta) => {
     const target = targetRef.current;
     if (!target) return;
 
+    const shake = disasterState === "earthquake" ? SHAKE_INTENSITY : 0;
     desiredPosition.current.set(
-      target.position.x + CAMERA_OFFSET.x,
-      target.position.y + CAMERA_OFFSET.y,
-      target.position.z + CAMERA_OFFSET.z
+      target.position.x + camOffset.x + (Math.random() - 0.5) * shake,
+      target.position.y + camOffset.y + (Math.random() - 0.5) * shake,
+      target.position.z + camOffset.z + (Math.random() - 0.5) * shake
     );
 
     camera.position.lerp(
@@ -39,17 +50,9 @@ export default function FollowCamera({ targetRef, disasterState = "none" }) {
       1 - Math.exp(-FOLLOW_SPEED * delta)
     );
 
-    // Apply camera shake if earthquake is active
-    if (disasterState === "earthquake") {
-      const shakeIntensity = 0.25;
-      camera.position.x += (Math.random() - 0.5) * shakeIntensity;
-      camera.position.y += (Math.random() - 0.5) * shakeIntensity;
-      camera.position.z += (Math.random() - 0.5) * shakeIntensity;
-    }
-
     lookAtTarget.current.set(
       target.position.x,
-      target.position.y + LOOK_AT_HEIGHT,
+      target.position.y + camLookAtHeight,
       target.position.z
     );
     camera.lookAt(lookAtTarget.current);

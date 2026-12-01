@@ -16,6 +16,9 @@ const MAX_ID_LENGTH = 128;
 // shorter than that queue on a remote database, so waiting requests were
 // failing with P2028. The locks are still short-lived; the larger budget only
 // covers time spent waiting for earlier requests.
+//
+// Progress updates and completion share one lock key: completion reads and
+// writes the same progress row, so the two paths must never interleave.
 const LOCKED_TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
 function requireDb() {
@@ -80,15 +83,35 @@ function presentSession(session) {
 /**
  * POST /api/sessions
  *
- * Finds the player's ACTIVE session for this mission or creates one. Accepts
- * either a real `userId` or a stable `username` (the browser generates one),
- * and locates the mission by `missionId` or `missionCode` / `code`.
+ * Finds the player's ACTIVE session for this mission or creates one. A verified
+ * token is the only way to target a real `userId`. Without one, callers may use
+ * only the stable `username` guest identity, so a crafted request cannot claim
+ * another player's account.
  */
-export async function createOrGetSession(rawPayload) {
+export async function createOrGetSession(rawPayload, authenticatedUserId = null) {
   requireDb();
   const payload = asObject(rawPayload);
 
-  const providedUserId = asText(payload.userId);
+  // A verified token always wins over a client-supplied userId, so a player
+  // cannot attach a session to somebody else's account.
+  const verifiedUserId =
+    typeof authenticatedUserId === "string" && authenticatedUserId
+      ? authenticatedUserId
+      : null;
+  const bodyUserId = asText(payload.userId);
+
+  if (!verifiedUserId && bodyUserId) {
+    throw new AppError(
+      "Authentication is required to start a session for a specific player.",
+      {
+        statusCode: 401,
+        code: "UNAUTHORIZED",
+        details: { field: "userId" },
+      }
+    );
+  }
+
+  const providedUserId = verifiedUserId || bodyUserId;
   const providedUsername = asText(payload.username);
   const missionId = asText(payload.missionId);
   const missionCode = asText(payload.missionCode ?? payload.code);
@@ -120,9 +143,9 @@ export async function createOrGetSession(rawPayload) {
     );
   }
 
-  // Resolve the player. A caller with an existing user ID is trusted only
-  // after the row is confirmed; otherwise a username is resolved inside the
-  // transaction below, which also covers local play without a login flow.
+  // Resolve the player. Only a verified token can supply an existing user ID;
+  // otherwise a username is resolved inside the transaction below, which
+  // covers local play without a login flow.
   let knownUserId = null;
   let username = null;
 
@@ -207,6 +230,10 @@ export async function createOrGetSession(rawPayload) {
 
   return {
     ...presentSession(result.session),
+    // The client stores this so it can spot a session owned by a different
+    // identity (signed in vs guest, or a different account).
+    userId: result.session.userId,
+    authenticated: Boolean(verifiedUserId),
     reused: result.reused,
   };
 }
@@ -345,6 +372,12 @@ export async function completeGameSession(rawSessionId) {
   const prisma = getPrisma();
 
   return prisma.$transaction(async (tx) => {
+    // A double click can send several completion requests at once. Serialize
+    // them with the progress lock so only the first one writes the terminal
+    // status; the rest read back the completed session instead of racing on
+    // the same row (which previously timed out with P2028).
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`survivex-progress:${sessionId}`}, 0))::text`;
+
     const session = await tx.gameSession.findUnique({
       where: { id: sessionId },
       include: { progress: true },
@@ -408,5 +441,5 @@ export async function completeGameSession(rawSessionId) {
       visitedZones,
       alreadyCompleted: false,
     };
-  });
+  }, LOCKED_TX_OPTIONS);
 }
