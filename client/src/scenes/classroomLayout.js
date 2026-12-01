@@ -11,6 +11,36 @@ export const ROOM = {
   hallwayDepth: 20, // extension into the hallway
 };
 
+export const CLASSROOM_COLORS = {
+  floor: "#D9D4C7",
+  backWall: "#E8E5DE",
+  sideWall: "#D4E0E5",
+  whiteboard: "#FFFFFF",
+  teacherDesk: "#76503A",
+  windowGlass: "#76C8E8",
+  windowGlassEmissive: "#235D78",
+  windowFrame: "#F1F5F9",
+  extinguisherBody: "#dc2626",
+  extinguisherBodyActive: "#22c55e",
+  extinguisherEmissiveActive: "#4ade80",
+  extinguisherNozzle: "#1e293b",
+  extinguisherTag: "#ffffff",
+};
+
+export const CLASSROOM_DIMENSIONS = {
+  wallThickness: 0.25,
+  whiteboardSize: [6, 1.8, 0.08],
+  whiteboardPosition: [0, 3.2, -(ROOM.depth / 2) + 0.18],
+  windowGlassSize: [0.12, 2.3, 2.8],
+  windowVerticalFrameSize: [0.1, 2.5, 0.12],
+  windowHorizontalFrameSize: [0.1, 0.12, 2.9],
+  windowPositions: [
+    [-(ROOM.width / 2) + 0.18, 3.5, -4.5],
+    [-(ROOM.width / 2) + 0.18, 3.5, 0],
+    [-(ROOM.width / 2) + 0.18, 3.5, 4.5],
+  ],
+};
+
 // Updated bounds to allow walking into the hallway through the front "door" area
 export const ROOM_BOUNDS = {
   minX: -(ROOM.width / 2) + 0.125,
