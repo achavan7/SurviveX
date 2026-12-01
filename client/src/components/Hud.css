@@ -158,6 +158,79 @@
   font-weight: 700;
 }
 
+.smoke-hud {
+  min-width: 195px;
+  max-width: calc(100vw - 56px);
+  padding: 11px 15px;
+  border: 1px solid #ffffffa8;
+  border-radius: 14px;
+  background: #f8fbf2e8;
+  color: #1d3042;
+  box-shadow: 0 12px 32px #243c4d18;
+  backdrop-filter: blur(14px);
+}
+
+.smoke-hud.is-warn {
+  border-color: #f59e0b99;
+}
+
+.smoke-hud.is-danger {
+  border-color: #ef4444a6;
+}
+
+.smoke-hud-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.smoke-hud-title {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  color: #65756f;
+}
+
+.smoke-hud-value {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #20a76a;
+}
+
+.smoke-hud.is-warn .smoke-hud-value {
+  color: #d97706;
+}
+
+.smoke-hud.is-danger .smoke-hud-value {
+  color: #dc2626;
+}
+
+.smoke-hud-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dce5de;
+}
+
+.smoke-hud-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #20a76a;
+  transition: width 160ms linear, background-color 180ms ease;
+}
+
+.smoke-hud.is-warn .smoke-hud-fill {
+  background: #f59e0b;
+}
+
+.smoke-hud.is-danger .smoke-hud-fill {
+  background: #ef4444;
+}
+
 @media (max-width: 600px) {
   .hud-slot-top-left {
     top: 84px;
@@ -165,8 +238,17 @@
   }
 
   .hud-slot-top-right {
-    top: 76px;
+    top: 62px;
     right: 16px;
+  }
+
+  .smoke-hud {
+    min-width: 155px;
+    padding: 8px 11px;
+  }
+
+  .smoke-hud-value {
+    font-size: 11px;
   }
 
   .hud-slot-bottom-left {
