@@ -915,6 +915,7 @@ export default function App() {
         phase={phase}
         scene={scene}
         extinguisherRef={extinguisherRef}
+        playerRef={playerRef}
       />
 
       <div className="scene-label">

@@ -1,13 +1,22 @@
 import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
+import SmokeUI from "./SmokeUI.jsx";
 import "./Hud.css";
 
 // DOM overlay layered above the 3D Canvas with pointer-events disabled on the
 // container so camera/canvas interactions pass straight through empty space.
-export default function Hud({ disasterState, phase, scene, extinguisherRef }) {
+export default function Hud({
+  disasterState,
+  phase,
+  scene,
+  extinguisherRef,
+  playerRef,
+}) {
   return (
     <div className="hud-overlay" data-phase={phase} data-scene={scene}>
       <div className="hud-slot hud-slot-top-left" />
-      <div className="hud-slot hud-slot-top-right" />
+      <div className="hud-slot hud-slot-top-right">
+        <SmokeUI playerRef={playerRef} scene={scene} />
+      </div>
 
       <div className="hud-slot hud-slot-bottom-left">
         <footer className="controls-card">
