@@ -660,6 +660,7 @@ export default function App() {
     <main className="game">
       <Canvas
         shadows
+        dpr={[1, 1.5]}
         camera={{
           position:
             scene === "coastal"
