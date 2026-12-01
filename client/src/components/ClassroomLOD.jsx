@@ -56,11 +56,7 @@ export function FireExtinguisherLOD({ prop, isActive }) {
     <Detailed distances={[0, 18]} hysteresis={1} position={prop.position}>
       {/* Level 0: close-up detailed cylinder assembly */}
       <group>
-        <mesh
-          castShadow
-          emissive={isActive ? CLASSROOM_COLORS.extinguisherEmissiveActive : "#000000"}
-          emissiveIntensity={isActive ? 0.3 : 0}
-        >
+        <mesh castShadow>
           <cylinderGeometry
             args={[
               isActive ? 0.22 : 0.2,
@@ -75,6 +71,10 @@ export function FireExtinguisherLOD({ prop, isActive }) {
                 ? CLASSROOM_COLORS.extinguisherBodyActive
                 : CLASSROOM_COLORS.extinguisherBody
             }
+            emissive={
+              isActive ? CLASSROOM_COLORS.extinguisherEmissiveActive : "#000000"
+            }
+            emissiveIntensity={isActive ? 0.3 : 0}
             roughness={isActive ? 0.2 : 0.3}
           />
         </mesh>

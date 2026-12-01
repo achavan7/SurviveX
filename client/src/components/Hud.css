@@ -55,7 +55,7 @@
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid #e1e9e2;
-  color: #4c5e6b;
+  color: #43534d;
   font-size: 11px;
 }
 
@@ -110,17 +110,17 @@
   font-family: "Space Grotesk", sans-serif;
   font-size: 13px;
   font-weight: 700;
-  color: #2a9872;
+  color: #176e50;
 }
 
 .extinguisher-hud.is-low .extinguisher-hud-count {
-  color: #d97706;
+  color: #92400e;
 }
 
 .extinguisher-hud-badge.is-empty {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #ef4444;
+  background: #dc2626;
   color: #fff;
   font-size: 9px;
   font-weight: 800;
@@ -190,22 +190,26 @@
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.3px;
-  color: #65756f;
+  color: #43534d;
 }
 
 .smoke-hud-value {
   font-family: "Space Grotesk", sans-serif;
   font-size: 12px;
   font-weight: 700;
-  color: #20a76a;
+  color: #176e50;
 }
 
 .smoke-hud.is-warn .smoke-hud-value {
-  color: #d97706;
+  color: #92400e;
 }
 
 .smoke-hud.is-danger .smoke-hud-value {
-  color: #dc2626;
+  color: #b91c1c;
+}
+
+.hud-overlay .disaster-banner {
+  background: rgba(205, 38, 38, 0.96);
 }
 
 .smoke-hud-track {
