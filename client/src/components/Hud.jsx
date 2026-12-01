@@ -1,8 +1,9 @@
+import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
 import "./Hud.css";
 
 // DOM overlay layered above the 3D Canvas with pointer-events disabled on the
 // container so camera/canvas interactions pass straight through empty space.
-export default function Hud({ disasterState, phase, scene }) {
+export default function Hud({ disasterState, phase, scene, extinguisherRef }) {
   return (
     <div className="hud-overlay" data-phase={phase} data-scene={scene}>
       <div className="hud-slot hud-slot-top-left" />
@@ -32,7 +33,9 @@ export default function Hud({ disasterState, phase, scene }) {
         </footer>
       </div>
 
-      <div className="hud-slot hud-slot-bottom-center" />
+      <div className="hud-slot hud-slot-bottom-center">
+        <FireExtinguisherUI extinguisherRef={extinguisherRef} />
+      </div>
 
       {disasterState === "earthquake" && (
         <div className="disaster-banner" role="alert">
