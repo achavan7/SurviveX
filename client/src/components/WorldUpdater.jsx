@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { hazardsRegistry } from "../game/hazards.js";
+import { createFrameThrottle } from "../game/performance.js";
 
 // WorldUpdater component - runs inside Canvas to update hazards each frame
 // This is necessary because useFrame must be called inside a Canvas child component
@@ -8,13 +10,17 @@ export default function WorldUpdater({
   hazardState,
   checkProximityToHazards
 }) {
+  const shouldCheckProximity = useMemo(() => createFrameThrottle(10), []);
+
   useFrame((state, delta) => {
     // Always update hazards physics (~60fps)
     const dt = Math.min(delta, 0.016); // cap delta at ~60fps
     hazardsRegistry.update(dt);
 
-    // Check proximity to hazards when playing
-    checkProximityToHazards();
+    // Check proximity to hazards at ~10 Hz when playing
+    if (shouldCheckProximity(delta)) {
+      checkProximityToHazards();
+    }
 
     // Handle fire extinguisher interaction (F key). The prop id
     // ("extinguisher-1") and the hazard id ("fire-hallway") are different, so
