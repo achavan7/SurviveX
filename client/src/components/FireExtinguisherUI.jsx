@@ -72,7 +72,9 @@ export default function FireExtinguisherUI({ extinguisherRef }) {
       </div>
 
       {isEmpty && (
-        <span className="extinguisher-hud-note">0/{snapshot.max} — No charge left</span>
+        <span className="extinguisher-hud-note" role="alert">
+          0/{snapshot.max} — No charge left
+        </span>
       )}
     </div>
   );

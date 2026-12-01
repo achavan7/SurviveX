@@ -28,7 +28,7 @@ export default function ActionPrompt({
   if (!visible) return null;
 
   return (
-    <group position={position} name={text || undefined}>
+    <group ref={meshRef} position={position} name={text || undefined}>
       {/* Background panel */}
       <mesh>
         <planeGeometry args={[2.8, 0.6]} />
