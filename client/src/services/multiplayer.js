@@ -8,6 +8,20 @@ import {
   logError,
   logWarn,
 } from "./debugLog.js";
+import { throttle } from "../game/performance.js";
+
+const MOVE_THROTTLE_MS = 55; // ~18 movement updates per second
+const MOVE_EPSILON = 1e-4;
+
+function sameTransform(a, b) {
+  if (!a || !b) return false;
+  return (
+    Math.abs(a.x - b.x) < MOVE_EPSILON &&
+    Math.abs(a.y - b.y) < MOVE_EPSILON &&
+    Math.abs(a.z - b.z) < MOVE_EPSILON &&
+    Math.abs(a.rotY - b.rotY) < MOVE_EPSILON
+  );
+}
 
 const IsBrowser = typeof window !== "undefined";
 
@@ -38,6 +52,13 @@ class MultiplayerClient {
     this.client = null;
     this.room = null;
     this.onStateChange = null;
+    this.lastMoveInput = null;
+    this.throttledSendMove = throttle((x, y, z, rotY) => {
+      if (!this.room) return;
+      // The logger returns before allocating in production and throttles to 1 Hz in development.
+      debugMovement(x, y, z, rotY);
+      this.room.send("move", { x, y, z, rotY });
+    }, MOVE_THROTTLE_MS);
   }
 
   async initialize() {
@@ -67,6 +88,8 @@ class MultiplayerClient {
         spawnZ,
       });
 
+      this.throttledSendMove.cancel();
+      this.lastMoveInput = null;
       debug("multiplayer", "Joined room", { roomId: this.room.roomId ?? this.room.id });
       this.setupRoomListeners();
       return this.room;
@@ -99,15 +122,16 @@ class MultiplayerClient {
   }
 
   /**
-   * Send player movement to server
+   * Send player movement to server (throttled, skips unchanged frames, and
+   * flushes the final resting position when movement stops).
    * Uses Colyseus SDK format: room.send(type, payload)
    */
   sendMove(x, y, z, rotY) {
     if (!this.room) return;
-    // Called every rendered frame. The logger returns before allocating in
-    // production and throttles to 1 Hz in development.
-    debugMovement(x, y, z, rotY);
-    this.room.send("move", { x, y, z, rotY });
+    const next = { x, y, z, rotY };
+    if (sameTransform(this.lastMoveInput, next)) return;
+    this.lastMoveInput = next;
+    this.throttledSendMove(x, y, z, rotY);
   }
 
   sendZoneEnter(zoneId) {
@@ -121,6 +145,8 @@ class MultiplayerClient {
   }
 
   leave() {
+    this.throttledSendMove.cancel();
+    this.lastMoveInput = null;
     if (this.room) {
       this.room.leave();
       this.room = null;

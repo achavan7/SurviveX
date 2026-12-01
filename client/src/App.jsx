@@ -10,6 +10,7 @@ import ZoneDetector from "./components/ZoneDetector.jsx";
 import ActionPrompt from "./components/ActionPrompt.jsx";
 import WorldUpdater from "./components/WorldUpdater.jsx";
 import { hazardsRegistry } from "./game/hazards.js";
+import { shallowEqual } from "./game/performance.js";
 import { PLAYER_SPAWN } from "./scenes/classroomLayout.js";
 import {
   getMissionSummary,
@@ -212,27 +213,34 @@ export default function App() {
     const playerPos = playerRef.current.position;
     const activeHazards = hazardsRegistry.getAllActiveHazards();
 
-    // Check for hazards within interaction range
+    // Find the nearest active hazard within interaction range (2.5 units).
+    let nearestHazard = null;
+    let nearestDistSq = 2.5 * 2.5;
     for (const hazard of activeHazards) {
-      const distance = Math.sqrt(
-        Math.pow(playerPos.x - hazard.position.x, 2) +
-        Math.pow(playerPos.z - hazard.position.z, 2)
-      );
-
-      if (distance < 2.5) {
-        setHazardState(prev => ({
-          ...prev,
-          activeHazard: hazard,
-          actionPrompt: hazard.intensity > 0
-            ? { text: "Press [F] to Extinguish Fire", position: hazard.position, color: "#ea580c" }
-            : null
-        }));
-        return;
+      const dx = playerPos.x - hazard.position.x;
+      const dz = playerPos.z - hazard.position.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < nearestDistSq) {
+        nearestDistSq = distSq;
+        nearestHazard = hazard;
       }
     }
 
-    // No hazard nearby
-    setHazardState(prev => ({ ...prev, activeHazard: null, actionPrompt: null }));
+    const nextPrompt =
+      nearestHazard && nearestHazard.intensity > 0
+        ? { text: "Press [F] to Extinguish Fire", position: nearestHazard.position, color: "#ea580c" }
+        : null;
+
+    // Return previous state unchanged when nothing changed so App does not re-render.
+    setHazardState((prev) => {
+      if (
+        prev.activeHazard === nearestHazard &&
+        shallowEqual(prev.actionPrompt, nextPrompt)
+      ) {
+        return prev;
+      }
+      return { ...prev, activeHazard: nearestHazard, actionPrompt: nextPrompt };
+    });
   }, [phase]);
 
   // Press 'E' during gameplay to trigger earthquake for testing Phase 2
