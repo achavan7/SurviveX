@@ -207,6 +207,21 @@ export default function App() {
   const [coastalVisited, setCoastalVisited] = useState(loadCoastalVisited);
   const coastalVisitedRef = useRef(coastalVisited);
 
+  // Shared extinguisher state owned by App, drained via callback, polled by HUD.
+  const extinguisherRef = useRef({ held: false, ammo: 100, max: 100 });
+
+  useEffect(() => {
+    extinguisherRef.current.held =
+      scene === "classroom" && activeProp?.type === "fire-extinguisher";
+  }, [activeProp, scene]);
+
+  const consumeExtinguisherAmmo = useCallback((amount) => {
+    const state = extinguisherRef.current;
+    if (state.ammo <= 0) return false;
+    state.ammo = Math.max(0, state.ammo - amount);
+    return true;
+  }, []);
+
   // Proximity check for fires and action prompts
   const checkProximityToHazards = useCallback(() => {
     if (!playerRef.current || phase !== "playing") return;
@@ -723,6 +738,7 @@ export default function App() {
             activeProp={activeProp}
             hazardState={hazardState}
             checkProximityToHazards={checkProximityToHazards}
+            consumeExtinguisherAmmo={consumeExtinguisherAmmo}
           />
         )}
       </Canvas>
@@ -894,7 +910,12 @@ export default function App() {
         </div>
       </section>
 
-      <Hud disasterState={disasterState} phase={phase} scene={scene} />
+      <Hud
+        disasterState={disasterState}
+        phase={phase}
+        scene={scene}
+        extinguisherRef={extinguisherRef}
+      />
 
       <div className="scene-label">
         <span className="scene-label-dot" />
