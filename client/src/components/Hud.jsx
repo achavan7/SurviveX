@@ -1,0 +1,46 @@
+import "./Hud.css";
+
+// DOM overlay layered above the 3D Canvas with pointer-events disabled on the
+// container so camera/canvas interactions pass straight through empty space.
+export default function Hud({ disasterState, phase, scene }) {
+  return (
+    <div className="hud-overlay" data-phase={phase} data-scene={scene}>
+      <div className="hud-slot hud-slot-top-left" />
+      <div className="hud-slot hud-slot-top-right" />
+
+      <div className="hud-slot hud-slot-bottom-left">
+        <footer className="controls-card">
+          <span className="controls-title">MOVEMENT</span>
+          <div className="key-row">
+            <kbd>W</kbd>
+            <kbd>A</kbd>
+            <kbd>S</kbd>
+            <kbd>D</kbd>
+          </div>
+          <span className="controls-help">or arrow keys</span>
+          {scene === "classroom" && (
+            <div className="controls-actions">
+              <span>
+                <kbd>F</kbd> interact
+              </span>
+              <span>
+                <kbd>C</kbd> cover
+              </span>
+            </div>
+          )}
+          <p>The camera follows your player</p>
+        </footer>
+      </div>
+
+      <div className="hud-slot hud-slot-bottom-center" />
+
+      {disasterState === "earthquake" && (
+        <div className="disaster-banner" role="alert">
+          <span className="disaster-eyebrow">EMERGENCY ALERT</span>
+          <strong>EARTHQUAKE DETECTED!</strong>
+          <p>Drop, Cover, and Hold On! Find a safe spot under the student desks.</p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ import FollowCamera from "./components/FollowCamera.jsx";
 import ZoneDetector from "./components/ZoneDetector.jsx";
 import ActionPrompt from "./components/ActionPrompt.jsx";
 import WorldUpdater from "./components/WorldUpdater.jsx";
+import Hud from "./components/Hud.jsx";
 import { hazardsRegistry } from "./game/hazards.js";
 import { shallowEqual } from "./game/performance.js";
 import { PLAYER_SPAWN } from "./scenes/classroomLayout.js";
@@ -893,30 +894,12 @@ export default function App() {
         </div>
       </section>
 
-      <footer className="controls-card">
-        <span className="controls-title">MOVEMENT</span>
-        <div className="key-row">
-          <kbd>W</kbd>
-          <kbd>A</kbd>
-          <kbd>S</kbd>
-          <kbd>D</kbd>
-        </div>
-        <span className="controls-help">or arrow keys</span>
-        <p>The camera follows your player</p>
-      </footer>
+      <Hud disasterState={disasterState} phase={phase} scene={scene} />
 
       <div className="scene-label">
         <span className="scene-label-dot" />
         {scene === "coastal" ? "COASTAL DISTRICT · ZONE B" : "CLASSROOM · ZONE A"}
       </div>
-
-      {disasterState === "earthquake" && (
-        <div className="disaster-banner" role="alert">
-          <span className="disaster-eyebrow">EMERGENCY ALERT</span>
-          <strong>EARTHQUAKE DETECTED!</strong>
-          <p>Drop, Cover, and Hold On! Find a safe spot under the student desks.</p>
-        </div>
-      )}
 
       {notification && (
         <div className="zone-toast" role="status" key={notification.token}>
