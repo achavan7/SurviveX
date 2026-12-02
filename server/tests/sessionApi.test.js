@@ -29,15 +29,27 @@ const MISSION_CODE = "001";
 
 let server;
 let baseUrl;
+const sessionTokens = new Map();
 
 function username(suffix) {
   return `${PREFIX}_${suffix}`;
 }
 
-async function api(method, path, body, { raw = false } = {}) {
+function accessFor(sessionId) {
+  const token = sessionTokens.get(sessionId);
+  return token ? { sessionToken: token } : {};
+}
+
+async function api(method, path, body, { raw = false, access = {} } = {}) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (access.token) headers.Authorization = `Bearer ${access.token}`;
+  if (access.sessionToken) headers["X-Session-Token"] = access.sessionToken;
+  if (access.legacyOwnerId) headers["X-Legacy-Owner-Id"] = access.legacyOwnerId;
+
   const response = await fetch(`${baseUrl}${path}`, {
     method,
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    headers,
     body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
   });
 
@@ -52,10 +64,17 @@ async function api(method, path, body, { raw = false } = {}) {
   return { status: response.status, body: json, text, headers: response.headers };
 }
 
-const createSession = (name) => api("POST", "/sessions", { username: name, missionCode: MISSION_CODE });
-const getProgress = (id) => api("GET", `/sessions/${id}/progress`);
-const putZone = (id, zoneId) => api("PUT", `/sessions/${id}/progress`, { zoneId });
-const complete = (id) => api("POST", `/sessions/${id}/complete`);
+async function createSession(name) {
+  const result = await api("POST", "/sessions", { username: name, missionCode: MISSION_CODE });
+  const data = result.body?.data;
+  if (data?.sessionId && data?.sessionToken) {
+    sessionTokens.set(data.sessionId, data.sessionToken);
+  }
+  return result;
+}
+const getProgress = (id) => api("GET", `/sessions/${id}/progress`, undefined, { access: accessFor(id) });
+const putZone = (id, zoneId) => api("PUT", `/sessions/${id}/progress`, { zoneId }, { access: accessFor(id) });
+const complete = (id) => api("POST", `/sessions/${id}/complete`, undefined, { access: accessFor(id) });
 
 test.before(async () => {
   if (!isDatabaseConfigured()) {
@@ -327,14 +346,19 @@ test("progress updates validate their payload", async () => {
   const { body: created } = await createSession(username("payload"));
   const id = created.data.sessionId;
 
-  const missing = await api("PUT", `/sessions/${id}/progress`, {});
+  const missing = await api("PUT", `/sessions/${id}/progress`, {}, { access: accessFor(id) });
   assert.equal(missing.status, 400);
   assert.equal(missing.body.error.code, "INVALID_ZONE");
 
-  const empty = await api("PUT", `/sessions/${id}/progress`, { zoneId: "  " });
+  const empty = await api("PUT", `/sessions/${id}/progress`, { zoneId: "  " }, { access: accessFor(id) });
   assert.equal(empty.status, 400);
 
-  const malformed = await api("PUT", `/sessions/${id}/progress`, "{not json", { raw: true });
+  const malformed = await api(
+    "PUT",
+    `/sessions/${id}/progress`,
+    "{not json",
+    { raw: true, access: accessFor(id) }
+  );
   assert.equal(malformed.status, 400);
   assert.equal(malformed.body.error.code, "INVALID_JSON");
 

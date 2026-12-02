@@ -161,7 +161,7 @@ export async function getPlayerById(id) {
 
   const user = await getPrisma().user.findUnique({ where: { id } });
   if (!user) {
-    throw new AppError(`Player not found: ${id}`, {
+    throw new AppError("Player not found.", {
       statusCode: 404,
       code: "PLAYER_NOT_FOUND",
     });

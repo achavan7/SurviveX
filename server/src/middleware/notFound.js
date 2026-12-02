@@ -5,7 +5,7 @@ import { AppError } from "../errors/AppError.js";
 // every other failure.
 export function notFoundHandler(req, _res, next) {
   next(
-    new AppError(`Route ${req.method} ${req.originalUrl} does not exist.`, {
+    new AppError("Route not found.", {
       statusCode: 404,
       code: "ROUTE_NOT_FOUND",
     })

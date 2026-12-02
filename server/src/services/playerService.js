@@ -61,7 +61,7 @@ export async function getPlayerSummary(userId) {
   ]);
 
   if (!user) {
-    throw new AppError(`Player not found: ${userId}`, {
+    throw new AppError("Player not found.", {
       statusCode: 404,
       code: "PLAYER_NOT_FOUND",
     });

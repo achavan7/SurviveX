@@ -50,8 +50,8 @@ function assertId(value, field) {
   return id;
 }
 
-function sessionNotFound(sessionId) {
-  return new AppError(`Session not found: ${sessionId}`, {
+function sessionNotFound() {
+  return new AppError("Session not found.", {
     statusCode: 404,
     code: "SESSION_NOT_FOUND",
   });
@@ -134,13 +134,10 @@ export async function createOrGetSession(rawPayload, authenticatedUserId = null)
   });
 
   if (!mission) {
-    throw new AppError(
-      `Mission not found: ${missionId || missionCode}`,
-      {
-        statusCode: 404,
-        code: "MISSION_NOT_FOUND",
-      }
-    );
+    throw new AppError("Mission not found.", {
+      statusCode: 404,
+      code: "MISSION_NOT_FOUND",
+    });
   }
 
   // Resolve the player. Only a verified token can supply an existing user ID;
@@ -152,7 +149,7 @@ export async function createOrGetSession(rawPayload, authenticatedUserId = null)
   if (providedUserId) {
     const user = await prisma.user.findUnique({ where: { id: providedUserId } });
     if (!user) {
-      throw new AppError(`User not found: ${providedUserId}`, {
+      throw new AppError("User not found.", {
         statusCode: 404,
         code: "USER_NOT_FOUND",
       });
@@ -230,9 +227,8 @@ export async function createOrGetSession(rawPayload, authenticatedUserId = null)
 
   return {
     ...presentSession(result.session),
-    // The client stores this so it can spot a session owned by a different
-    // identity (signed in vs guest, or a different account).
-    userId: result.session.userId,
+    // No raw user ID: ownership is proved by the signed session token issued
+    // in the controller, not by exposing an internal database identifier.
     authenticated: Boolean(verifiedUserId),
     reused: result.reused,
   };
@@ -251,7 +247,7 @@ export async function updateMissionProgress(rawSessionId, rawPayload) {
   const zoneId = asText(payload.zoneId);
 
   if (!isZoneId(zoneId)) {
-    throw new AppError(`Unknown zoneId: ${zoneId || "(missing)"}`, {
+    throw new AppError("Unknown zone.", {
       statusCode: 400,
       code: "INVALID_ZONE",
       details: { allowedZones: ZONE_IDS },
@@ -271,7 +267,7 @@ export async function updateMissionProgress(rawSessionId, rawPayload) {
       include: { progress: true },
     });
 
-    if (!session) throw sessionNotFound(sessionId);
+    if (!session) throw sessionNotFound();
 
     if (session.status === "ABANDONED") {
       throw new AppError("This session is no longer active.", {
@@ -340,7 +336,7 @@ export async function getMissionProgress(rawSessionId) {
     include: { progress: true },
   });
 
-  if (!session) throw sessionNotFound(sessionId);
+  if (!session) throw sessionNotFound();
 
   const progress = await prisma.missionProgress.upsert({
     where: { sessionId: session.id },
@@ -383,7 +379,7 @@ export async function completeGameSession(rawSessionId) {
       include: { progress: true },
     });
 
-    if (!session) throw sessionNotFound(sessionId);
+    if (!session) throw sessionNotFound();
 
     if (session.status === "ABANDONED") {
       throw new AppError("This session is no longer active.", {
