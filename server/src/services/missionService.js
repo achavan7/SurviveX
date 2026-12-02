@@ -28,7 +28,7 @@ export async function getMissionByIdOrCode(idOrCode) {
     },
   });
   if (!mission) {
-    throw new AppError(`Mission not found: ${idOrCode}`, {
+    throw new AppError('Mission not found.', {
       statusCode: 404,
       code: 'MISSION_NOT_FOUND',
     });

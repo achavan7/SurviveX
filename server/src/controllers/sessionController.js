@@ -1,3 +1,4 @@
+import { signSessionToken } from "../config/auth.js";
 import {
   completeGameSession,
   createOrGetSession,
@@ -13,7 +14,10 @@ export async function createSession(req, res) {
   // req.user is set only when optionalAuth verified a bearer token.
   const session = await createOrGetSession(req.body, req.user?.id);
   const statusCode = session.reused ? 200 : 201;
-  res.status(statusCode).json({ success: true, data: session });
+  res.status(statusCode).json({
+    success: true,
+    data: { ...session, sessionToken: signSessionToken(session.sessionId) },
+  });
 }
 
 export async function updateProgress(req, res) {
@@ -21,15 +25,24 @@ export async function updateProgress(req, res) {
     req.params.sessionId,
     req.body
   );
-  res.json({ success: true, data: progress });
+  res.json({
+    success: true,
+    data: { ...progress, sessionToken: signSessionToken(progress.sessionId) },
+  });
 }
 
 export async function getProgress(req, res) {
   const progress = await getMissionProgress(req.params.sessionId);
-  res.json({ success: true, data: progress });
+  res.json({
+    success: true,
+    data: { ...progress, sessionToken: signSessionToken(progress.sessionId) },
+  });
 }
 
 export async function completeSession(req, res) {
   const completion = await completeGameSession(req.params.sessionId);
-  res.json({ success: true, data: completion });
+  res.json({
+    success: true,
+    data: { ...completion, sessionToken: signSessionToken(completion.sessionId) },
+  });
 }

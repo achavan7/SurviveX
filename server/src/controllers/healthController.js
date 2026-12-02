@@ -1,4 +1,3 @@
-import { config } from "../config/env.js";
 import { checkDatabase } from "../services/healthService.js";
 
 // GET /api/health
@@ -11,13 +10,12 @@ export async function getHealth(_req, res) {
   const database = await checkDatabase();
   const healthy = database.status === "connected";
 
+  // Keep the public health response intentionally small: deployment platforms
+  // need a status code, not environment details, latency or driver diagnostics.
   const data = {
     status: healthy ? "ok" : "degraded",
     service: "survivex-api",
-    environment: config.nodeEnv,
-    uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
-    database,
   };
 
   if (healthy) {
@@ -28,8 +26,7 @@ export async function getHealth(_req, res) {
     success: false,
     error: {
       code: "DATABASE_UNAVAILABLE",
-      message: database.message ?? "The database is not reachable.",
-      details: data,
+      message: "The database is not reachable.",
     },
   });
 }
