@@ -242,14 +242,15 @@ export default function Roads() {
   return (
     <group name="roads">
       {ALL_ROADS.map((road) => {
-        const material = road === BEACH_PROMENADE ? MATERIALS.promenade : MATERIALS.asphalt;
+        const isPedestrian = road.type === "pedestrian" || road === BEACH_PROMENADE;
+        const material = isPedestrian ? MATERIALS.promenade : MATERIALS.asphalt;
         return (
-          <group key={road.name} name={road.name}>
+          <group key={road.id ?? road.name} name={road.name}>
             <Ribbon
               waypoints={road.waypoints}
               width={road.width}
               material={material}
-              lift={road === BEACH_PROMENADE ? 0.14 : ROAD_LIFT}
+              lift={isPedestrian ? 0.14 : ROAD_LIFT}
             />
             {road.sidewalk && <Sidewalks waypoints={road.waypoints} width={road.width} />}
           </group>

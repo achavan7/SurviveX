@@ -23,6 +23,8 @@ import {
 import {
   ALL_ROADS,
   BRIDGES,
+  EXISTING_ROADS,
+  PLANNED_ROADS,
   isOnAnyRoad,
   isOnBridgeDeck,
 } from "./src/scenes/CoastalDistrict/roads.js";
@@ -117,12 +119,18 @@ for (const landmark of LANDMARKS.filter((l) => l.status === "planned")) {
   );
 }
 
-// 5. Existing roads remain connected (spot check) and bridges are on bridges.
-ok("existing road network is present", ALL_ROADS.length >= 14);
+// 5. The original road network is preserved, the planned network is live, and
+//    bridges are still on bridges.
+ok("original road network is present", EXISTING_ROADS.length === 14);
 ok("two bridges exist", BRIDGES.length === 2);
 ok(
-  "existing road network totals 16 surfaces",
-  ALL_ROADS.length + BRIDGES.length === 16
+  "original network totals 16 surfaces",
+  EXISTING_ROADS.length + BRIDGES.length === 16
+);
+ok("planned road network is present", PLANNED_ROADS.length === 10);
+ok(
+  "all planned roads are in the rendered network",
+  PLANNED_ROADS.every((road) => ALL_ROADS.includes(road))
 );
 for (const bridge of BRIDGES) {
   const mid = {
@@ -176,8 +184,7 @@ for (const route of EVACUATION_ROUTES) {
 }
 
 // 8. Emergency response routes link the right service district to the incident
-//    district and remain on passable ground. Road membership is added in
-//    Milestone 2 when the planned connectors exist in roads.js.
+//    district and stay on the expanded road/bridge network.
 for (const route of EMERGENCY_RESPONSE_ROUTES) {
   ok(`${route.id} has waypoints`, route.waypoints.length >= 3);
   ok(
@@ -189,10 +196,13 @@ for (const route of EMERGENCY_RESPONSE_ROUTES) {
     `${route.id} ends in ${route.to}`,
     getDistrictAt(last.x, last.z)?.id === route.to
   );
-  const offGround = samplePolyline(route.waypoints, 12).filter(
-    (p) => !isWalkable(p.x, p.z) && !isOnBridgeDeck(p.x, p.z, 3)
-  );
-  ok(`${route.id} remains on passable ground`, offGround.length === 0);
+  let offRoute = 0;
+  for (const p of samplePolyline(route.waypoints, 12)) {
+    const walkable = isWalkable(p.x, p.z) || isOnBridgeDeck(p.x, p.z, 3);
+    const onRoad = isOnAnyRoad(p.x, p.z) || isOnBridgeDeck(p.x, p.z, 3);
+    if (!walkable || !onRoad) offRoute += 1;
+  }
+  ok(`${route.id} remains on walkable road/bridge`, offRoute === 0);
 }
 
 // 9. Road plan exposes existing + planned groups.

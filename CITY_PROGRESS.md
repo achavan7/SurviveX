@@ -8,7 +8,7 @@ This file is updated after every milestone. Never mark unfinished work as comple
 |---|---|---|
 | 0 | Complete Repository Inspection | ✅ Complete (audit only, no source changes) |
 | 1 | City Master Layout | ✅ Complete (planning data + coherence check) |
-| 2 | Roads and City Infrastructure | ⏳ Not started |
+| 2 | Roads and City Infrastructure | ✅ Complete (10 planned surfaces live; network connected) |
 | 3 | Buildings and Architecture | ⏳ Not started |
 | 4 | Environment and City Details | ⏳ Not started |
 | 5 | Building Interiors and Interactions | ⏳ Not started |
@@ -181,6 +181,123 @@ do not include the unrelated PNG.
 
 ---
 
+## Milestone 2 — Roads and City Infrastructure
+
+### Work completed
+
+- Added the 10 planned road/pedestrian surfaces to `roads.js` as named,
+  authoritative geometry constants: emergency access, emergency link,
+  commercial loop, beach service road, west/east riverfront roads, hillside
+  spur, town-square pedestrian links, riverfront walking path and hill trail.
+- Added `PLANNED_ROADS`, `EXISTING_ROADS` and combined `ALL_ROADS`; the original
+  14 roads remain unchanged and the two bridges remain a separate render group.
+- Extended `Roads.jsx` through its existing ribbon/junction system. Pedestrian
+  surfaces use the promenade material, the Commercial Loop renders sidewalks,
+  and stable `road.id ?? road.name` keys were added.
+- Added 12 junction markers at the new road seams.
+- Refactored `cityLayout.js` to import live road constants instead of keeping
+  duplicate planned waypoints. Emergency and evacuation routes now follow the
+  same authoritative geometry.
+- Refined the alignments so the new roads make real junctions: fire
+  station/hospital access, emergency link to Town Spine, harbour-road link,
+  Palm Street approach, town-square ring and hillside spur rejoin.
+- Extended `check-city-layout.mjs` to preserve the original network, verify all
+  10 planned surfaces are live, and assert emergency routes stay on a walkable
+  road or bridge deck.
+- Extended `check-phase2.mjs` to verify the planned set, unique surface names,
+  unique road IDs and positive widths.
+- Updated `CITY_MASTER_PLAN.md` with the implemented waypoints, renderer/junction
+  details and current verification counts.
+
+### Files created
+
+- None.
+
+### Files modified
+
+- `CITY_MASTER_PLAN.md`
+- `CITY_PROGRESS.md` (this milestone entry)
+- `client/check-city-layout.mjs`
+- `client/check-phase2.mjs`
+- `client/src/scenes/CoastalDistrict/Roads.jsx`
+- `client/src/scenes/CoastalDistrict/cityLayout.js`
+- `client/src/scenes/CoastalDistrict/roads.js`
+
+### Files deleted
+
+- None.
+
+### Issues discovered
+
+- The existing renderer already consumed `ALL_ROADS` generically, so a second
+  road-renderer system was unnecessary.
+- Several planned alignments initially stopped near a road instead of joining
+  it. Those waypoints were adjusted to create real junctions.
+- The riverfront walking path's first Palm Street point fell inside the D07
+  river corridor, so the layout check could not see its D02 connection. A short
+  D02-side approach waypoint was added before the street junction.
+- `response-hospital-harbour` contains one duplicate waypoint where Market
+  Street meets the Market River Bridge. It is harmless and the route still
+  passes all checks.
+
+### Fixes applied
+
+- Connected emergency access to the fire station, hospital/ambulance bay and
+  Coastal Highway.
+- Connected the emergency link to Town Spine and the east riverfront road to
+  the harbour access road.
+- Closed the town-square pedestrian ring and rejoined the hillside spur to Hill
+  Access Road.
+- Added the D02 approach to the riverfront walking path.
+- Kept all planned roads on the west bank unless they use an existing bridge;
+  no new river crossing was introduced.
+- Preserved the original road/bridge geometry and the bridge-deck height helper
+  used by player collision.
+
+### Tests executed
+
+| Command | Result |
+|---|---|
+| `node check-city-layout.mjs` (from `client/`) | **PASS — 199 checks** |
+| `node check-phase2.mjs` (from `client/`) | **PASS — 128 checks**, 26 surfaces in 1 component, 10 planned roads |
+| `node check-collision.mjs` (from `client/`) | **PASS** |
+| `node check-mission2.mjs` (from `client/`) | **PASS — 23 checks**, 5 coastal zones |
+| `npm run lint` (from `client/`) | **PASS** — no ESLint errors |
+| `npx vite build --outDir <temp> --emptyOutDir` | **PASS** — compiled 680 modules; chunk-size warning only, no committed build output touched |
+
+Server tests were not run because Milestone 2 changes no server code.
+
+### Remaining work
+
+- Milestone 2 has no remaining implementation work.
+- Milestone 3: add buildings and architecture using the 38 planned landmark
+  placements, while reusing the district and road configuration instead of
+  duplicating coordinates.
+- Milestones 4–9 remain as listed in `CITY_MASTER_PLAN.md`.
+
+### Git summary
+
+- Current branch: `aditya/main_work`.
+- Tracked modifications:
+  - `CITY_MASTER_PLAN.md`
+  - `CITY_PROGRESS.md`
+  - `client/check-city-layout.mjs`
+  - `client/check-phase2.mjs`
+  - `client/src/scenes/CoastalDistrict/Roads.jsx`
+  - `client/src/scenes/CoastalDistrict/cityLayout.js`
+  - `client/src/scenes/CoastalDistrict/roads.js`
+- No untracked files are shown in the current status.
+- No `git add`, `git commit`, `git push`, merge, rebase, branch switch or staging
+  command was executed.
+
+**Suggested commit message:**
+
+`feat: add Coastal District roads and infrastructure`
+
+Stage only the seven files listed above.
+
+---
+
 ## Next milestone
 
-Milestone 2 — Roads and City Infrastructure. Start only after explicit approval.
+Milestone 3 — Buildings and Architecture. Start only after explicit approval.
