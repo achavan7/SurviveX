@@ -1,5 +1,5 @@
 // Coastal District 001 — central city layout configuration.
-// Milestone 1: City Master Layout.
+// Milestones 1–2: city master layout and live road integration.
 //
 // This file is the *planning* layer. It does not render anything and it does
 // not replace terrain.js / roads.js / coastalBounds.js. Those modules remain
@@ -28,13 +28,25 @@ import {
   getTerrainHeight,
 } from "./terrain.js";
 import {
-  ALL_ROADS,
+  BEACH_SERVICE_ROAD,
+  EXISTING_ROADS,
   BRIDGES,
+  COMMERCIAL_LOOP,
+  EAST_DISTRICT,
+  EAST_RIVERFRONT_ROAD,
+  EMERGENCY_ACCESS_ROAD,
+  EMERGENCY_LINK_ROAD,
   HARBOUR_QUAY,
   HARBOUR_ROAD,
   HIGHWAY_BRIDGE,
   HILL_ACCESS_ROAD,
+  HILLSIDE_SPUR,
+  HILL_WALKING_TRAIL,
+  MARKET_STREET,
+  RIVERFRONT_PATH,
   TOWN_SPINE,
+  TOWN_SQUARE_PATHS,
+  WEST_RIVERFRONT_ROAD,
 } from "./roads.js";
 import { WALKABLE_BOUNDS } from "./coastalBounds.js";
 
@@ -245,9 +257,9 @@ export function getLandmarksByDistrict(districtId) {
 // Road plan
 // ---------------------------------------------------------------------------
 //
-// Existing roads are referenced by the IDs used in roads.js; their geometry
-// must not be duplicated here. Planned roads carry waypoints so Milestone 2
-// can add them to roads.js without redesigning the network.
+// Existing and planned roads are imported from roads.js; their geometry must
+// not be duplicated here. This layer adds only planning metadata (district
+// connections and status) around the live road constants.
 
 export const ROAD_PLAN = Object.freeze({
   primary: [
@@ -259,148 +271,28 @@ export const ROAD_PLAN = Object.freeze({
     { id: "hill-access", name: "Hill Access Road", status: "existing", connects: ["D02", "D06"] },
   ],
   secondary: [
-    {
-      id: "emergency-access",
-      name: "Emergency Access Road",
-      status: "planned",
-      connects: ["D01", "D05"],
-      waypoints: [
-        { x: -260, z: -180 },
-        { x: -260, z: -110 },
-        { x: -255, z: -60 },
-      ],
-    },
-    {
-      id: "emergency-link",
-      name: "Emergency Link Road",
-      status: "planned",
-      connects: ["D05", "D03"],
-      waypoints: [
-        { x: -160, z: -60 },
-        { x: -80, z: -60 },
-        { x: 0, z: -60 },
-      ],
-    },
-    {
-      id: "commercial-loop",
-      name: "Commercial Loop",
-      status: "planned",
-      connects: ["D03"],
-      waypoints: [
-        { x: -60, z: -120 },
-        { x: 60, z: -120 },
-        { x: 120, z: -80 },
-        { x: 120, z: 40 },
-        { x: 40, z: 70 },
-        { x: -60, z: 60 },
-        { x: -60, z: -120 },
-      ],
-    },
-    {
-      id: "beach-service-road",
-      name: "Beach Service & Parking Road",
-      status: "planned",
-      connects: ["D01"],
-      waypoints: [
-        { x: -300, z: -200 },
-        { x: -180, z: -200 },
-        { x: 0, z: -200 },
-        { x: 120, z: -200 },
-      ],
-    },
-    {
-      id: "riverfront-west-road",
-      name: "West Riverfront Road",
-      status: "planned",
-      connects: ["D02", "D07", "D03"],
-      waypoints: [
-        { x: 60, z: 200 },
-        { x: 80, z: 200 },
-        { x: 100, z: 210 },
-        { x: 115, z: 190 },
-        { x: 145, z: 140 },
-        { x: 150, z: 100 },
-        { x: 150, z: 40 },
-        { x: 150, z: -20 },
-        { x: 150, z: -80 },
-        { x: 150, z: -140 },
-        { x: 145, z: -159 },
-      ],
-    },
-    {
-      id: "riverfront-east-road",
-      name: "East Riverfront Road",
-      status: "planned",
-      connects: ["D07", "D04"],
-      waypoints: [
-        { x: 235, z: 40 },
-        { x: 235, z: -40 },
-        { x: 240, z: -120 },
-        { x: 250, z: -180 },
-      ],
-    },
+    { ...EMERGENCY_ACCESS_ROAD, status: "planned", connects: ["D05", "D01"] },
+    { ...EMERGENCY_LINK_ROAD, status: "planned", connects: ["D05", "D03"] },
+    { ...COMMERCIAL_LOOP, status: "planned", connects: ["D03"] },
+    { ...BEACH_SERVICE_ROAD, status: "planned", connects: ["D01"] },
+    { ...WEST_RIVERFRONT_ROAD, status: "planned", connects: ["D02", "D07", "D03"] },
+    { ...EAST_RIVERFRONT_ROAD, status: "planned", connects: ["D07", "D04"] },
   ],
   residential: [
     { id: "maple-street", name: "Maple Street", status: "existing", connects: ["D02"] },
     { id: "oak-street", name: "Oak Street", status: "existing", connects: ["D02"] },
     { id: "palm-street", name: "Palm Street", status: "existing", connects: ["D02"] },
     { id: "church-cross-street", name: "Church Cross Street", status: "existing", connects: ["D02"] },
-    {
-      id: "hillside-spur",
-      name: "Hillside House Spur",
-      status: "planned",
-      connects: ["D06"],
-      waypoints: [
-        { x: -200, z: 212 },
-        { x: -180, z: 195 },
-        { x: -235, z: 220 },
-      ],
-    },
+    { ...HILLSIDE_SPUR, status: "planned", connects: ["D06"] },
   ],
   pedestrian: [
     { id: "beach-promenade", name: "Beachfront Promenade", status: "existing", connects: ["D01"] },
     { id: "beach-access-west", name: "Beach Access West", status: "existing", connects: ["D01"] },
     { id: "beach-access-central", name: "Beach Access Central", status: "existing", connects: ["D01"] },
     { id: "beach-access-east", name: "Beach Access East", status: "existing", connects: ["D01"] },
-    {
-      id: "town-square-paths",
-      name: "Town Square Pedestrian Links",
-      status: "planned",
-      connects: ["D03"],
-      waypoints: [
-        { x: 0, z: -40 },
-        { x: 0, z: 40 },
-      ],
-    },
-    {
-      id: "riverfront-path",
-      name: "Riverfront Walking Path",
-      status: "planned",
-      connects: ["D02", "D07"],
-      waypoints: [
-        { x: 45, z: 260 },
-        { x: 75, z: 250 },
-        { x: 105, z: 210 },
-        { x: 130, z: 170 },
-        { x: 145, z: 120 },
-        { x: 150, z: 60 },
-        { x: 155, z: 0 },
-        { x: 160, z: -80 },
-        { x: 165, z: -150 },
-      ],
-    },
-    {
-      id: "hill-walking-trail",
-      name: "Hill Walking Trail",
-      status: "planned",
-      connects: ["D06"],
-      waypoints: [
-        { x: -290, z: 290 },
-        { x: -250, z: 270 },
-        { x: -220, z: 240 },
-        { x: -200, z: 220 },
-      ],
-    },
+    { ...TOWN_SQUARE_PATHS, status: "planned", connects: ["D03"] },
+    { ...RIVERFRONT_PATH, status: "planned", connects: ["D02", "D07"] },
+    { ...HILL_WALKING_TRAIL, status: "planned", connects: ["D06"] },
   ],
   bridges: BRIDGES.map((bridge) => ({
     id: bridge.name.toLowerCase().replace(/\s+/g, "-"),
@@ -418,8 +310,9 @@ export const ALL_PLANNED_ROADS = Object.freeze(
 // Emergency response and evacuation routes
 // ---------------------------------------------------------------------------
 
-// Routes reuse the exact waypoints of the roads they follow. No new geometry
-// is introduced here; Milestone 2 will add the few missing connectors.
+// Routes reuse the exact waypoints of the live roads they follow. The Milestone
+// 2 connectors are now in roads.js, so no new route-only geometry is created
+// here.
 const shelter = EVACUATION_SHELTER.LOCATION;
 const highwayBridgeWest = HIGHWAY_BRIDGE.start;
 const highwayBridgeEast = HIGHWAY_BRIDGE.end;
@@ -481,14 +374,13 @@ export const EMERGENCY_RESPONSE_ROUTES = Object.freeze([
     to: "D04",
     via: ["Emergency Link Road", "Town Spine", "Market Street", "Market River Bridge", "East District Loop"],
     waypoints: [
-      { x: -255, z: -60 },
-      { x: -160, z: -60 },
-      { x: 0, z: -60 },
+      ...EMERGENCY_LINK_ROAD.waypoints,
       { x: 0, z: 0 },
+      ...MARKET_STREET.waypoints.slice(1),
       BRIDGES[1].start,
       BRIDGES[1].end,
-      { x: 285, z: 5 },
-      { x: 305, z: -85 },
+      EAST_DISTRICT.waypoints[1],
+      EAST_DISTRICT.waypoints[2],
       HARBOUR_QUAY,
     ],
   },
@@ -499,8 +391,7 @@ export const EMERGENCY_RESPONSE_ROUTES = Object.freeze([
     to: "D01",
     via: ["Emergency Access Road", "Coastal Highway", "Beach Access West"],
     waypoints: [
-      { x: -310, z: -20 },
-      { x: -260, z: -180 },
+      ...EMERGENCY_ACCESS_ROAD.waypoints,
       { x: -240, z: -180 },
       { x: -240, z: -247 },
     ],
@@ -526,7 +417,7 @@ export const CITY_LAYOUT = Object.freeze({
   roadPlan: ROAD_PLAN,
   evacuationRoutes: EVACUATION_ROUTES,
   emergencyResponseRoutes: EMERGENCY_RESPONSE_ROUTES,
-  existingRoadNames: ALL_ROADS.map((road) => road.name),
+  existingRoadNames: EXISTING_ROADS.map((road) => road.name),
   shelter: EVACUATION_SHELTER.LOCATION,
 });
 

@@ -258,10 +258,178 @@ export const BEACH_ACCESS_ROADS = [
   },
 ];
 
-export const RIVER_BRIDGE = HIGHWAY_BRIDGE; // kept for backwards compatibility
+// ---------------------------------------------------------------------------
+// City expansion — Milestone 2
+// ---------------------------------------------------------------------------
+// These surfaces extend the original network rather than replacing it. Their
+// waypoints are the authoritative geometry for the renderer, isOnAnyRoad(), the
+// layout check and later collision/route systems. cityLayout.js imports them so
+// district/route metadata does not duplicate coordinates.
 
-// Every driveable/pedestrian surface, in render order (bridges last).
-export const ALL_ROADS = [
+export const EMERGENCY_ACCESS_ROAD = {
+  id: "emergency-access",
+  name: "Emergency Access Road",
+  waypoints: [
+    { x: -310, z: -20 }, // fire station
+    { x: -255, z: -60 }, // hospital / ambulance bay
+    { x: -260, z: -110 },
+    { x: -260, z: -180 }, // coastal highway
+  ],
+  width: 6,
+  type: "emergency",
+};
+
+export const EMERGENCY_LINK_ROAD = {
+  id: "emergency-link",
+  name: "Emergency Link Road",
+  waypoints: [
+    { x: -255, z: -60 }, // emergency access
+    { x: -160, z: -60 },
+    { x: -80, z: -60 },
+    { x: 0, z: -60 }, // town spine
+  ],
+  width: 6,
+  type: "emergency",
+};
+
+export const COMMERCIAL_LOOP = {
+  id: "commercial-loop",
+  name: "Commercial Loop",
+  waypoints: [
+    { x: -60, z: -120 },
+    { x: 60, z: -120 },
+    { x: 120, z: -80 },
+    { x: 120, z: 40 },
+    { x: 40, z: 70 },
+    { x: -60, z: 60 },
+    { x: -60, z: -120 },
+  ],
+  width: 6,
+  type: "collector",
+  sidewalk: true,
+};
+
+export const BEACH_SERVICE_ROAD = {
+  id: "beach-service-road",
+  name: "Beach Service & Parking Road",
+  waypoints: [
+    { x: -300, z: -200 },
+    { x: -240, z: -200 },
+    { x: -120, z: -200 },
+    { x: 90, z: -200 },
+    { x: 120, z: -200 },
+  ],
+  width: 5,
+  type: "service",
+};
+
+export const WEST_RIVERFRONT_ROAD = {
+  id: "riverfront-west-road",
+  name: "West Riverfront Road",
+  waypoints: [
+    { x: 60, z: 200 }, // Oak Street
+    { x: 80, z: 200 },
+    { x: 100, z: 210 },
+    { x: 115, z: 190 },
+    { x: 145, z: 140 },
+    { x: 150, z: 100 },
+    { x: 150, z: 40 },
+    { x: 150, z: -20 },
+    { x: 150, z: -80 },
+    { x: 150, z: -140 },
+    { x: 145, z: -159 },
+  ],
+  width: 6,
+  type: "collector",
+};
+
+export const EAST_RIVERFRONT_ROAD = {
+  id: "riverfront-east-road",
+  name: "East Riverfront Road",
+  waypoints: [
+    { x: 235, z: 40 },
+    { x: 235, z: -40 },
+    { x: 240, z: -120 },
+    { x: 250, z: -180 },
+    HARBOUR_ROAD.waypoints[1], // real junction with the harbour access road
+  ],
+  width: 6,
+  type: "collector",
+};
+
+export const HILLSIDE_SPUR = {
+  id: "hillside-spur",
+  name: "Hillside House Spur",
+  waypoints: [
+    { x: -200, z: 212 }, // hill access road
+    { x: -180, z: 195 },
+    { x: -235, z: 220 },
+    { x: -250, z: 250 }, // rejoins hill access road
+  ],
+  width: 4,
+  type: "residential",
+};
+
+export const TOWN_SQUARE_PATHS = {
+  id: "town-square-paths",
+  name: "Town Square Pedestrian Links",
+  waypoints: [
+    { x: -24, z: 0 },
+    { x: 0, z: -24 },
+    { x: 24, z: 0 },
+    { x: 0, z: 24 },
+    { x: -24, z: 0 },
+  ],
+  width: 3,
+  type: "pedestrian",
+};
+
+export const RIVERFRONT_PATH = {
+  id: "riverfront-path",
+  name: "Riverfront Walking Path",
+  waypoints: [
+    { x: 45, z: 260 }, // D02 approach
+    { x: 60, z: 260 }, // Palm Street
+    { x: 75, z: 250 },
+    { x: 105, z: 210 },
+    { x: 130, z: 170 },
+    { x: 145, z: 120 },
+    { x: 150, z: 60 },
+    { x: 155, z: 0 },
+    { x: 160, z: -80 },
+    { x: 165, z: -150 },
+  ],
+  width: 3,
+  type: "pedestrian",
+};
+
+export const HILL_WALKING_TRAIL = {
+  id: "hill-walking-trail",
+  name: "Hill Walking Trail",
+  waypoints: [
+    { x: -290, z: 290 }, // shelter
+    { x: -250, z: 270 },
+    { x: -220, z: 240 },
+    { x: -200, z: 220 },
+  ],
+  width: 3,
+  type: "pedestrian",
+};
+
+export const PLANNED_ROADS = Object.freeze([
+  EMERGENCY_ACCESS_ROAD,
+  EMERGENCY_LINK_ROAD,
+  COMMERCIAL_LOOP,
+  BEACH_SERVICE_ROAD,
+  WEST_RIVERFRONT_ROAD,
+  EAST_RIVERFRONT_ROAD,
+  HILLSIDE_SPUR,
+  TOWN_SQUARE_PATHS,
+  RIVERFRONT_PATH,
+  HILL_WALKING_TRAIL,
+]);
+
+export const EXISTING_ROADS = Object.freeze([
   COASTAL_HIGHWAY,
   TOWN_SPINE,
   MARKET_STREET,
@@ -272,7 +440,12 @@ export const ALL_ROADS = [
   ...BEACH_ACCESS_ROADS,
   HILL_ACCESS_ROAD,
   BEACH_PROMENADE,
-];
+]);
+
+// Every road/pedestrian ribbon, in render order. Bridges render separately.
+export const ALL_ROADS = [...EXISTING_ROADS, ...PLANNED_ROADS];
+
+export const RIVER_BRIDGE = HIGHWAY_BRIDGE; // kept for backwards compatibility
 
 export const BRIDGES = [HIGHWAY_BRIDGE, MARKET_BRIDGE];
 
@@ -345,6 +518,20 @@ export function getRoadIntersections() {
     { x: 55, z: 140, name: "Maple / Church Cross", radius: 4 },
     { x: 55, z: 200, name: "Oak / Church Cross", radius: 4 },
     { x: 55, z: 260, name: "Palm / Church Cross", radius: 4 },
+    // Milestone 2 junctions.
+    { x: -260, z: -180, name: "Emergency Access / Coastal Highway", radius: 4 },
+    { x: -255, z: -60, name: "Emergency Services Hub", radius: 5 },
+    { x: 0, z: -60, name: "Emergency Link / Town Spine", radius: 4 },
+    { x: 0, z: -120, name: "Commercial Loop / Town Spine South", radius: 4 },
+    { x: 0, z: 60, name: "Commercial Loop / Town Spine North", radius: 4 },
+    { x: 120, z: 0, name: "Commercial Loop / Market Street", radius: 4 },
+    { x: -240, z: -200, name: "Beach Service / West Access", radius: 4 },
+    { x: -120, z: -200, name: "Beach Service / Central Access", radius: 4 },
+    { x: 90, z: -200, name: "Beach Service / East Access", radius: 4 },
+    { x: 60, z: 200, name: "West Riverfront / Oak Street", radius: 4 },
+    { x: 150, z: 0, name: "West Riverfront / Market Street", radius: 4 },
+    { x: 232, z: -196, name: "East Riverfront / Harbour Road", radius: 4 },
+    { x: -200, z: 212, name: "Hillside Spur / Hill Access", radius: 4 },
   ];
 }
 

@@ -1,6 +1,6 @@
 # SURVIVEX — Coastal District 001: City Master Plan
 
-Status: **Milestone 1 complete — planning data only; city geometry is not built yet.**
+Status: **Milestone 2 complete — planned roads are live; buildings and interiors are not built yet.**
 Date: 2026-12-02
 Branch: `aditya/main_work`
 
@@ -11,15 +11,15 @@ source of truth is:
   plan, evacuation routes and emergency response routes.
 - `client/src/scenes/CoastalDistrict/terrain.js` — geography, heightfield,
   coastline, river, hills, harbour and world bounds.
-- `client/src/scenes/CoastalDistrict/roads.js` — existing road geometry,
-  bridges, quays and road/bridge helpers.
+- `client/src/scenes/CoastalDistrict/roads.js` — authoritative existing and
+  planned road geometry, bridges, quays, junctions and road/bridge helpers.
 - `client/src/scenes/CoastalDistrict/coastalBounds.js` — walkable bounds and
   water rules.
 
 `cityLayout.js` does **not** render, replace terrain or duplicate road geometry.
-It references existing constants (town centre, evacuation shelter, harbour,
-bridges, hill road, town spine) and stores literal coordinates only for planned
-features that do not exist yet.
+It imports the live road constants from `roads.js`; it stores literal
+coordinates only for planned landmarks and planning metadata that do not exist
+in the road/terrain data yet.
 
 Verification for this plan:
 
@@ -28,7 +28,7 @@ cd client
 node check-city-layout.mjs
 ```
 
-Current result: **197 checks passed**.
+Current result: **199 checks passed**.
 
 ---
 
@@ -249,8 +249,9 @@ on land/low hill (positive terrain height, below 100 m).
 
 ### 4.1 Existing surfaces (authoritative in `roads.js`)
 
-There are **16 existing surfaces**: 14 roads plus 2 bridges, in one connected
-component.
+There are **16 existing surfaces**: 14 roads plus 2 bridges. Milestone 2 added
+10 planned surfaces, giving **26 rendered surfaces** in one connected component:
+24 road/pedestrian ribbons plus 2 bridges.
 
 | Group | Surfaces |
 |---|---|
@@ -264,19 +265,22 @@ to the road IDs and constants that already define them.
 
 ### 4.2 Planned roads and paths
 
-These are the 10 new surfaces that Milestone 2 will add to `roads.js`.
+These are the 10 new surfaces added in Milestone 2. Their geometry now lives in
+`roads.js` as named constants and is exported through `PLANNED_ROADS` and
+`ALL_ROADS`; `cityLayout.js` imports those constants instead of keeping a second
+copy of the waypoints.
 
-| ID | Name | Group | Connects | Waypoints |
+| ID | Name | Group | Connects | Live waypoints |
 |---|---|---|---|---|
-| `emergency-access` | Emergency Access Road | secondary | D01, D05 | `(-260,-180) → (-260,-110) → (-255,-60)` |
-| `emergency-link` | Emergency Link Road | secondary | D05, D03 | `(-160,-60) → (-80,-60) → (0,-60)` |
-| `commercial-loop` | Commercial Loop | secondary | D03 | `(-60,-120) → (60,-120) → (120,-80) → (120,40) → (40,70) → (-60,60) → (-60,-120)` |
-| `beach-service-road` | Beach Service & Parking Road | secondary | D01 | `(-300,-200) → (-180,-200) → (0,-200) → (120,-200)` |
-| `riverfront-west-road` | West Riverfront Road | secondary | D02, D07, D03 | `(60,200) → (80,200) → (100,210) → (115,190) → (145,140) → (150,100) → (150,40) → (150,-20) → (150,-80) → (150,-140) → (145,-159)` |
-| `riverfront-east-road` | East Riverfront Road | secondary | D07, D04 | `(235,40) → (235,-40) → (240,-120) → (250,-180)` |
-| `hillside-spur` | Hillside House Spur | residential | D06 | `(-200,212) → (-180,195) → (-235,220)` |
-| `town-square-paths` | Town Square Pedestrian Links | pedestrian | D03 | `(0,-40) → (0,40)` |
-| `riverfront-path` | Riverfront Walking Path | pedestrian | D02, D07 | `(45,260) → (75,250) → (105,210) → (130,170) → (145,120) → (150,60) → (155,0) → (160,-80) → (165,-150)` |
+| `emergency-access` | Emergency Access Road | emergency | D01, D05 | `(-310,-20) → (-255,-60) → (-260,-110) → (-260,-180)` |
+| `emergency-link` | Emergency Link Road | emergency | D05, D03 | `(-255,-60) → (-160,-60) → (-80,-60) → (0,-60)` |
+| `commercial-loop` | Commercial Loop | collector | D03 | `(-60,-120) → (60,-120) → (120,-80) → (120,40) → (40,70) → (-60,60) → (-60,-120)` |
+| `beach-service-road` | Beach Service & Parking Road | service | D01 | `(-300,-200) → (-240,-200) → (-120,-200) → (90,-200) → (120,-200)` |
+| `riverfront-west-road` | West Riverfront Road | collector | D02, D07, D03 | `(60,200) → (80,200) → (100,210) → (115,190) → (145,140) → (150,100) → (150,40) → (150,-20) → (150,-80) → (150,-140) → (145,-159)` |
+| `riverfront-east-road` | East Riverfront Road | collector | D07, D04 | `(235,40) → (235,-40) → (240,-120) → (250,-180) → (232,-196)` |
+| `hillside-spur` | Hillside House Spur | residential | D06 | `(-200,212) → (-180,195) → (-235,220) → (-250,250)` |
+| `town-square-paths` | Town Square Pedestrian Links | pedestrian | D03 | `(-24,0) → (0,-24) → (24,0) → (0,24) → (-24,0)` |
+| `riverfront-path` | Riverfront Walking Path | pedestrian | D02, D07 | `(45,260) → (60,260) → (75,250) → (105,210) → (130,170) → (145,120) → (150,60) → (155,0) → (160,-80) → (165,-150)` |
 | `hill-walking-trail` | Hill Walking Trail | pedestrian | D06 | `(-290,290) → (-250,270) → (-220,240) → (-200,220)` |
 
 Every planned surface:
@@ -285,7 +289,30 @@ Every planned surface:
 - avoids deep water, the harbour basin and the open river channel;
 - is mostly inside mapped districts;
 - reaches every district listed in `connects`;
+- has a unique ID and a unique surface name;
+- has a positive width and is included in `ALL_ROADS`;
 - does not duplicate an existing road ID.
+
+### 4.2.1 Renderer and junction integration
+
+Milestone 2 extends the existing ribbon renderer in `Roads.jsx`; it does not add
+a second road system.
+
+- `EXISTING_ROADS` preserves the original 14-road order, and `PLANNED_ROADS`
+  adds the 10 new surfaces. `ALL_ROADS` is the renderer's single list.
+- Every ribbon samples `getMeshHeight()` at both shoulders, so the new roads
+  follow the terrain instead of floating.
+- Pedestrian surfaces (`type: "pedestrian"`) use the promenade material and a
+  lower lift. The Commercial Loop also renders sidewalks from its existing
+  `sidewalk: true` flag.
+- Stable keys use `road.id ?? road.name`.
+- Twelve junction markers were added at the new seams: emergency access at the
+  coastal highway, the emergency services hub, emergency link at Town Spine,
+  the Commercial Loop's four connections, the three beach-service access
+  points, the two west-riverfront connections, the east-riverfront/harbour
+  junction and the hillside spur.
+- Bridge geometry, bridge-deck height, rails and the two existing river
+  crossings are unchanged.
 
 The west riverfront road/path are deliberately on the west bank. They do not
 cross the river without a bridge. The two existing bridges remain the only
@@ -333,8 +360,8 @@ blocked.
 | `response-fire-station-beach` | Fire Station → Beachfront incident | `(-310, -20)` | Emergency Access Road, Coastal Highway, Beach Access West | `(-240, -247)` |
 
 Both routes are verified to start in D05, end in their target district and stay
-on passable ground. Road membership will be asserted in Milestone 2 once the
-planned connectors exist in `roads.js`.
+on walkable road or bridge deck. The layout check now asserts both walkability
+and live road membership against `ALL_ROADS` and the bridge deck helpers.
 
 ---
 
@@ -342,7 +369,7 @@ planned connectors exist in `roads.js`.
 
 | Milestone | What this plan supplies |
 |---|---|
-| M2 Roads/Infrastructure | 10 planned road/path surfaces, 2 existing bridge crossings, route connectors |
+| M2 Roads/Infrastructure | ✅ Completed: 10 planned surfaces live in `ALL_ROADS`, 2 existing bridge crossings, 12 new junction markers, route connectors verified |
 | M3 Buildings | 38 landmark placements, districts, building kinds, exposure tags |
 | M4 Environment | riverfront parks, viewpoints, trails, beach/harbour detail locations |
 | M5 Interiors/Interactions | hospital, fire station, police station, shops, market, shelter IDs |
@@ -355,23 +382,30 @@ planned connectors exist in `roads.js`.
 
 ## 8. Verification rules
 
-`client/check-city-layout.mjs` is the Milestone 1 headless coherence test. It
-checks:
+`client/check-city-layout.mjs` is the headless layout coherence test. It checks:
 
 1. exactly seven districts with unique IDs and at least one landmark each;
 2. no overlapping rectangle districts and meaningful total area;
 3. every existing landmark maps to its declared district and is not underwater;
 4. every planned landmark is inside its district and on positive, sub-100 m
    terrain;
-5. the existing road network is still 14 roads + 2 bridges and both bridge
-   midpoints are on their decks;
+5. the original network is preserved at 14 roads + 2 bridges, all 10 planned
+   surfaces are live in `ALL_ROADS`, and both bridge midpoints are on their
+   decks;
 6. every planned road/path has ≥2 waypoints, avoids water/impassable ground, is
    mostly inside mapped districts and reaches every declared district;
 7. all evacuation routes start in the correct district, end at the shelter and
    stay on walkable road/bridge;
 8. all emergency response routes start/end in the correct districts and stay on
-   passable ground;
+   a walkable road or bridge deck;
 9. landmark, planned-road and route IDs are unique.
+
+`client/check-phase2.mjs` additionally validates the live geometry: terrain
+smoothness, road/water clearance, bridge crossings, the 10-road planned set,
+unique surface names, positive widths and one connected network.
+
+The renderer change was also compiled with a temporary Vite build into a
+throwaway output directory (chunk-size warning only).
 
 Run it with:
 
@@ -383,21 +417,23 @@ node check-city-layout.mjs
 Expected final line:
 
 ```text
-CITY LAYOUT OK — 197 checks passed
+CITY LAYOUT OK — 199 checks passed
 ```
 
 ---
 
 ## 9. Current boundaries and non-goals
 
-This milestone defines **where things go**, not the finished city.
+Milestone 2 makes the **road network** real; the city still has no new buildings,
+props or interiors.
 
-- No new building, road, tree, prop or interior is rendered yet.
+- The 10 planned road/pedestrian surfaces are rendered through `Roads.jsx`.
+- No new building, tree, prop or interior is rendered yet.
 - Building footprints, doors, interiors and collision boxes are Milestone 3–6.
 - The plan does not claim full land coverage: the districts intentionally leave
   small gaps for service roads, the river corridor and connector streets.
-- `cityLayout.js` is the only new place where planned city coordinates should be
-  added. Do not scatter duplicate district or landmark coordinates into scene
-  components.
+- `roads.js` is authoritative for road geometry. `cityLayout.js` imports those
+  constants and holds district, landmark and route metadata. Do not scatter
+  duplicate road, district or landmark coordinates into scene components.
 - `terrain.js`, `roads.js` and `coastalBounds.js` remain authoritative. Extend
   them in later milestones; do not replace them.
