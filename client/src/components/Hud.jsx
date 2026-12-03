@@ -1,6 +1,7 @@
 import EmergencyAlert from "./EmergencyAlert.jsx";
 import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
 import GameSettingsModal from "./GameSettingsModal.jsx";
+import GameStatusState from "./GameStatusState.jsx";
 import InventoryUI from "./InventoryUI.jsx";
 import LearningPanel from "./LearningPanel.jsx";
 import MissionCompleteModal from "./MissionCompleteModal.jsx";
@@ -136,6 +137,12 @@ export default function Hud({
       {pauseMenu && <PauseMenu scene={scene} {...pauseMenu} />}
 
       {settingsModal && <GameSettingsModal {...settingsModal} />}
+
+      <GameStatusState
+        variant="overlay"
+        phase={phase}
+        missionState={missionPanel?.missionState}
+      />
     </div>
   );
 }

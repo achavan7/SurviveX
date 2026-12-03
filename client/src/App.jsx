@@ -554,9 +554,9 @@ export default function App({ onExitWorld }) {
 
       if (res.status === 404) {
         clearStoredSession();
-        setSessionError(ERROR_MESSAGES.expired);
+        setSessionError({ type: "expired", message: ERROR_MESSAGES.expired });
       } else {
-        setSessionError(ERROR_MESSAGES.offline);
+        setSessionError({ type: "offline", message: ERROR_MESSAGES.offline });
       }
       setPhase("idle");
     },
@@ -591,7 +591,11 @@ export default function App({ onExitWorld }) {
 
       const data = res.ok ? res.data?.data : null;
       if (!data?.sessionId) {
-        setSessionError(res.status === 0 ? ERROR_MESSAGES.offline : ERROR_MESSAGES.failed);
+        setSessionError(
+          res.status === 0
+            ? { type: "offline", message: ERROR_MESSAGES.offline }
+            : { type: "failed", message: ERROR_MESSAGES.failed }
+        );
         setPhase("idle");
         return;
       }
@@ -687,47 +691,72 @@ export default function App({ onExitWorld }) {
     [phase, visitedZones, persistZone, flushPendingZones, scene]
   );
 
+  const checkBackendHealth = useCallback(async (isMounted = () => true) => {
+    setBackendStatus((prev) => ({ ...prev, loading: true }));
+    try {
+      const [healthRes, missionsRes] = await Promise.all([
+        getHealth(),
+        getMissions(),
+      ]);
+      if (!isMounted()) return;
+
+      if (healthRes.data?.data || healthRes.data?.error) {
+        const payload =
+          healthRes.data?.data ?? healthRes.data?.error?.details ?? {};
+        const dbStatus = payload.database?.status;
+        const healthy = healthRes.ok && healthRes.data?.success;
+        setBackendStatus({
+          loading: false,
+          connected: true,
+          dbStatus,
+          message: healthy
+            ? "API connected"
+            : healthRes.data?.error?.message || payload.status || "API degraded",
+        });
+        setSessionError((curr) => (curr?.type === "offline" ? null : curr));
+      } else {
+        setBackendStatus({
+          loading: false,
+          connected: false,
+          message: "API unreachable",
+        });
+      }
+
+      if (
+        missionsRes.ok &&
+        missionsRes.data?.success &&
+        Array.isArray(missionsRes.data.data) &&
+        missionsRes.data.data.length > 0
+      ) {
+        setMission(missionsRes.data.data[0]);
+        setMissionSource("backend");
+        setMissionState("backend");
+      } else {
+        // The briefing below the card comes from DEFAULT_MISSION; the code it
+        // carries (001) still exists on the backend, so the mission can start.
+        setMissionState("fallback");
+      }
+    } catch (err) {
+      if (!isMounted()) return;
+      setBackendStatus({
+        loading: false,
+        connected: false,
+        message: err.message,
+      });
+      setMissionState((current) =>
+        current === "loading" ? "fallback" : current
+      );
+    }
+  }, []);
+
   useEffect(() => {
     let mounted = true;
-    Promise.all([getHealth(), getMissions()])
-      .then(([healthRes, missionsRes]) => {
-        if (!mounted) return;
-
-        if (healthRes.data?.data || healthRes.data?.error) {
-          const payload = healthRes.data?.data ?? healthRes.data?.error?.details ?? {};
-          const dbStatus = payload.database?.status;
-          const healthy = healthRes.ok && healthRes.data?.success;
-          setBackendStatus({
-            loading: false,
-            connected: true,
-            dbStatus,
-            message: healthy
-              ? "API connected"
-              : healthRes.data?.error?.message || payload.status || "API degraded",
-          });
-        } else {
-          setBackendStatus({ loading: false, connected: false, message: "API unreachable" });
-        }
-
-        if (missionsRes.ok && missionsRes.data?.success && Array.isArray(missionsRes.data.data) && missionsRes.data.data.length > 0) {
-          setMission(missionsRes.data.data[0]);
-          setMissionSource("backend");
-          setMissionState("backend");
-        } else {
-          // The briefing below the card comes from DEFAULT_MISSION; the code it
-          // carries (001) still exists on the backend, so the mission can start.
-          setMissionState("fallback");
-        }
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        setBackendStatus({ loading: false, connected: false, message: err.message });
-        setMissionState((current) => (current === "loading" ? "fallback" : current));
-      });
+    // Defer via promise microtask so synchronous setState lint rule stays happy
+    Promise.resolve().then(() => checkBackendHealth(() => mounted));
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [checkBackendHealth]);
 
   const activeSummary = scene === "coastal" ? coastalSummary : summary;
   const activeCode =
@@ -993,11 +1022,14 @@ export default function App({ onExitWorld }) {
               mission,
               missionSource,
               missionState,
+              backendStatus,
               sessionError,
               summary,
               coastalSummary,
               sessionStartMs,
               onStartMission: startMission,
+              onRetryConnection: () => checkBackendHealth(),
+              onDismissSessionError: () => setSessionError(null),
               onStartCoastalMission: startCoastalMission,
               onReturnToClassroom: returnToClassroom,
               onOpenResults: () => setResultsOpen(true),

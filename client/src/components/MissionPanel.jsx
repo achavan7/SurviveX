@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { COASTAL_MISSION } from "../game/coastalMission.js";
 import { formatDuration } from "../game/survivalScore.js";
+import GameStatusState from "./GameStatusState.jsx";
 import "./MissionPanel.css";
 
 export default function MissionPanel({
@@ -9,11 +10,14 @@ export default function MissionPanel({
   mission,
   missionSource,
   missionState,
+  backendStatus,
   sessionError,
   summary,
   coastalSummary,
   sessionStartMs = null,
   onStartMission,
+  onRetryConnection,
+  onDismissSessionError,
   onStartCoastalMission,
   onReturnToClassroom,
   onOpenResults,
@@ -152,18 +156,22 @@ export default function MissionPanel({
           </button>
         )}
 
-        {scene === "classroom" && missionState === "loading" && (
-          <p className="mission-hint">Loading mission…</p>
-        )}
         {scene === "classroom" && missionState === "fallback" && (
           <p className="mission-hint">
             Briefing unavailable from the server — using the built-in mission.
           </p>
         )}
-        {scene === "classroom" && sessionError && (
-          <p className="mission-error" role="alert">
-            {sessionError}
-          </p>
+        {scene === "classroom" && (
+          <GameStatusState
+            variant="inline"
+            phase={phase}
+            missionState={missionState}
+            backendStatus={backendStatus}
+            sessionError={sessionError}
+            onRetryConnection={onRetryConnection}
+            onStartMission={onStartMission}
+            onDismissSessionError={onDismissSessionError}
+          />
         )}
       </div>
 
