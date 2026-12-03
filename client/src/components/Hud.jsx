@@ -1,7 +1,9 @@
 import EmergencyAlert from "./EmergencyAlert.jsx";
 import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
 import InventoryUI from "./InventoryUI.jsx";
+import MissionCompleteModal from "./MissionCompleteModal.jsx";
 import MissionPanel from "./MissionPanel.jsx";
+import MissionResultsModal from "./MissionResultsModal.jsx";
 import MultiplayerStatusUI from "./MultiplayerStatusUI.jsx";
 import PlayerStatusUI from "./PlayerStatusUI.jsx";
 import SmokeUI from "./SmokeUI.jsx";
@@ -25,6 +27,8 @@ export default function Hud({
   maxHealth,
   injuries,
   missionPanel,
+  completionModal,
+  resultsModal,
   multiplayerStatus = "idle",
   remotePlayers = {},
 }) {
@@ -86,6 +90,14 @@ export default function Hud({
       <EmergencyAlert
         alert={disasterAlert ?? normalizeDisasterAlert(disasterState)}
       />
+
+      {completionModal?.visible && (
+        <MissionCompleteModal scene={scene} {...completionModal} />
+      )}
+
+      {resultsModal?.visible && (
+        <MissionResultsModal {...resultsModal} />
+      )}
     </div>
   );
 }
