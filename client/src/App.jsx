@@ -11,8 +11,8 @@ import ActionPrompt from "./components/ActionPrompt.jsx";
 import WorldUpdater from "./components/WorldUpdater.jsx";
 import Hud from "./components/Hud.jsx";
 import { hazardsRegistry } from "./game/hazards.js";
-import { shallowEqual } from "./game/performance.js";
-import { PLAYER_SPAWN } from "./scenes/classroomLayout.js";
+import { resolveActionPrompt, sameActionPrompt } from "./game/actionPrompts.js";
+import { EMERGENCY_PROPS, PLAYER_SPAWN } from "./scenes/classroomLayout.js";
 import {
   getMissionSummary,
   mergeVisitedZones,
@@ -211,6 +211,7 @@ export default function App() {
   // Phase 2A: Disaster state (none | earthquake | aftermath)
   const [disasterState, setDisasterState] = useState("none");
   const [isCovered, setIsCovered] = useState(false);
+  const [nearDeskPos, setNearDeskPos] = useState(null);
 
   // HUD state for hazards and action prompts
   const [hazardState, setHazardState] = useState({
@@ -245,42 +246,37 @@ export default function App() {
     return true;
   }, []);
 
-  // Proximity check for fires and action prompts
+  // Proximity check for fires, props, cover, and contextual action prompts
   const checkProximityToHazards = useCallback(() => {
-    if (!playerRef.current || phase !== "playing") return;
-
-    const playerPos = playerRef.current.position;
-    const activeHazards = hazardsRegistry.getAllActiveHazards();
-
-    // Find the nearest active hazard within interaction range (2.5 units).
-    let nearestHazard = null;
-    let nearestDistSq = 2.5 * 2.5;
-    for (const hazard of activeHazards) {
-      const dx = playerPos.x - hazard.position.x;
-      const dz = playerPos.z - hazard.position.z;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < nearestDistSq) {
-        nearestDistSq = distSq;
-        nearestHazard = hazard;
-      }
-    }
-
-    const nextPrompt =
-      nearestHazard && nearestHazard.intensity > 0
-        ? { text: "Press [F] to Extinguish Fire", position: nearestHazard.position, color: "#ea580c" }
-        : null;
+    const next = resolveActionPrompt({
+      phase,
+      scene,
+      playerPos: playerRef.current?.position ?? null,
+      activeHazards: hazardsRegistry.getAllActiveHazards(),
+      emergencyProps: EMERGENCY_PROPS,
+      activeProp,
+      extinguisherAmmo: extinguisherRef.current.ammo,
+      disasterState,
+      isCovered,
+      nearDeskPos,
+      remotePlayers,
+    });
 
     // Return previous state unchanged when nothing changed so App does not re-render.
     setHazardState((prev) => {
       if (
-        prev.activeHazard === nearestHazard &&
-        shallowEqual(prev.actionPrompt, nextPrompt)
+        prev.activeHazard === next.activeHazard &&
+        sameActionPrompt(prev.actionPrompt, next.actionPrompt)
       ) {
         return prev;
       }
-      return { ...prev, activeHazard: nearestHazard, actionPrompt: nextPrompt };
+      return {
+        ...prev,
+        activeHazard: next.activeHazard,
+        actionPrompt: next.actionPrompt,
+      };
     });
-  }, [phase]);
+  }, [phase, scene, activeProp, disasterState, isCovered, nearDeskPos, remotePlayers]);
 
   // Press 'E' during gameplay to trigger earthquake for testing Phase 2
   useEffect(() => {
@@ -740,6 +736,7 @@ export default function App() {
               activeProp={activeProp}
               setActiveProp={setActiveProp}
               onCoverChange={setIsCovered}
+              onNearDeskChange={setNearDeskPos}
               onPositionUpdate={(pos) =>
                 multiplayerClient.sendMove(pos.x, pos.y, pos.z, pos.rotY)
               }
@@ -785,12 +782,14 @@ export default function App() {
           zones={scene === "coastal" ? COASTAL_ZONES : undefined}
         />
 
-        {scene === "classroom" && hazardState.actionPrompt && (
+        {scene === "classroom" && phase === "playing" && hazardState.actionPrompt && (
           <ActionPrompt
             visible
             text={hazardState.actionPrompt.text}
             position={hazardState.actionPrompt.position}
             color={hazardState.actionPrompt.color}
+            keyLabel={hazardState.actionPrompt.keyLabel}
+            variant={hazardState.actionPrompt.variant}
           />
         )}
         {scene === "classroom" && (

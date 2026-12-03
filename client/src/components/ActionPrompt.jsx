@@ -1,66 +1,99 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import * as THREE from "three";
+import { Html } from "@react-three/drei";
+import "./ActionPrompt.css";
 
-// Contextual action prompt that appears near interactive objects
+const VARIANT_STYLES = {
+  pickup: {
+    borderColor: "#16a34a",
+    background: "rgba(248, 251, 242, 0.95)",
+    color: "#14532d",
+    keyBg: "#15803d",
+  },
+  extinguish: {
+    borderColor: "#ea580c",
+    background: "rgba(255, 247, 237, 0.96)",
+    color: "#7c2d12",
+    keyBg: "#c2410c",
+  },
+  cover: {
+    borderColor: "#2563eb",
+    background: "rgba(239, 246, 255, 0.96)",
+    color: "#1e3a8a",
+    keyBg: "#1d4ed8",
+  },
+  warning: {
+    borderColor: "#dc2626",
+    background: "rgba(254, 242, 242, 0.96)",
+    color: "#7f1d1d",
+    keyBg: "#b91c1c",
+  },
+  help: {
+    borderColor: "#7c3aed",
+    background: "rgba(245, 243, 255, 0.96)",
+    color: "#4c1d95",
+    keyBg: "#6d28d9",
+  },
+};
+
+// Contextual 3D action prompt floating above interactive world objects.
 export default function ActionPrompt({
   visible = false,
   text = "",
   position = [0, 2, 0],
-  color = "#ffffff"
+  color,
+  keyLabel = "",
+  variant = "pickup",
 }) {
-  const meshRef = useRef();
-  const materialRef = useRef();
+  const groupRef = useRef(null);
 
   // `position` may be a THREE.Vector3 (from hazards) or a plain [x, y, z] tuple.
   const baseY = Array.isArray(position) ? position[1] : (position?.y ?? 0);
 
   useFrame(({ clock }) => {
-    // Gentle floating animation
-    if (meshRef.current) {
-      meshRef.current.position.y = baseY + Math.sin(clock.getElapsedTime() * 1.5) * 0.05;
-    }
-    if (materialRef.current) {
-      materialRef.current.opacity = visible ? 0.9 : 0;
+    if (groupRef.current) {
+      groupRef.current.position.y =
+        baseY + Math.sin(clock.getElapsedTime() * 1.5) * 0.05;
     }
   });
 
-  if (!visible) return null;
+  if (!visible || !text) return null;
+
+  const theme = VARIANT_STYLES[variant] || VARIANT_STYLES.pickup;
+  const borderColor =
+    variant && VARIANT_STYLES[variant]
+      ? theme.borderColor
+      : color || theme.borderColor;
 
   return (
-    <group ref={meshRef} position={position} name={text || undefined}>
-      {/* Background panel */}
-      <mesh>
-        <planeGeometry args={[2.8, 0.6]} />
-        <meshStandardMaterial
-          ref={materialRef}
-          color="#1e293b"
-          transparent
-          opacity={0.9}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Border highlight */}
-      <mesh position={[0, 0, 0.01]}>
-        <ringGeometry args={[1.4, 1.5, 16]} />
-        <meshBasicMaterial
-          color={color}
-          transparent
-          opacity={0.7}
-        />
-      </mesh>
-
-      {/* Text placeholder (would use troika3d text or canvas texture in production) */}
-      <mesh position={[0, 0, 0.02]}>
-        <planeGeometry args={[2.6, 0.4]} />
-        <meshBasicMaterial
-          color={color}
-          transparent
-          opacity={visible ? 1 : 0}
-          depthWrite={false}
-        />
-      </mesh>
+    <group ref={groupRef} position={position} name={text || undefined}>
+      <Html
+        center
+        position={[0, 1.45, 0]}
+        zIndexRange={[2, 0]}
+        pointerEvents="none"
+        style={{ pointerEvents: "none" }}
+      >
+        <div
+          className={`action-prompt-pill is-${variant}`}
+          role="status"
+          style={{
+            borderColor,
+            background: theme.background,
+            color: theme.color,
+          }}
+        >
+          {keyLabel && (
+            <kbd
+              className="action-prompt-key"
+              style={{ background: theme.keyBg }}
+            >
+              {keyLabel}
+            </kbd>
+          )}
+          <span className="action-prompt-text">{text}</span>
+        </div>
+      </Html>
     </group>
   );
 }
