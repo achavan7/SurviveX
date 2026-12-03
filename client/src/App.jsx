@@ -12,6 +12,7 @@ import WorldUpdater from "./components/WorldUpdater.jsx";
 import Hud from "./components/Hud.jsx";
 import { hazardsRegistry } from "./game/hazards.js";
 import { resolveActionPrompt, sameActionPrompt } from "./game/actionPrompts.js";
+import { normalizeDisasterAlert } from "./game/disasterAdapter.js";
 import { EMERGENCY_PROPS, PLAYER_SPAWN } from "./scenes/classroomLayout.js";
 import {
   getMissionSummary,
@@ -288,6 +289,11 @@ export default function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [phase, disasterState]);
+
+  const disasterAlert = useMemo(
+    () => normalizeDisasterAlert(disasterState),
+    [disasterState]
+  );
 
   // Join the Colyseus room once a session is confirmed. The game stays fully
   // playable in local mode if the multiplayer server is unavailable.
@@ -856,6 +862,7 @@ export default function App() {
 
       <Hud
         disasterState={disasterState}
+        disasterAlert={disasterAlert}
         phase={phase}
         scene={scene}
         extinguisherRef={extinguisherRef}
