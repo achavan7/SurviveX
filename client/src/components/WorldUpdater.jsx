@@ -11,7 +11,8 @@ export default function WorldUpdater({
   activeProp,
   hazardState,
   checkProximityToHazards,
-  consumeExtinguisherAmmo
+  consumeExtinguisherAmmo,
+  onFireExtinguished
 }) {
   const shouldCheckProximity = useMemo(() => createFrameThrottle(10), []);
 
@@ -36,6 +37,8 @@ export default function WorldUpdater({
       const extinguishResult = hazardState.activeHazard.extinguish(0.5);
       if (!extinguishResult) {
         hazardsRegistry.particleSystem.emit(hazardState.activeHazard.position, 5);
+      } else {
+        onFireExtinguished?.();
       }
     }
   });
