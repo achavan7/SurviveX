@@ -28,11 +28,12 @@ const movementVector = new THREE.Vector3();
 // `activeProp`/`setActiveProp` are owned by App so the HUD and the 3D scene
 // agree on which emergency item the player is carrying. Zone discovery is
 // handled once, by ZoneDetector in App.
-export default function Player({ bodyRef, active = true, activeProp, setActiveProp, onPositionUpdate, onCoverChange }) {
+export default function Player({ bodyRef, active = true, activeProp, setActiveProp, onPositionUpdate, onCoverChange, onNearDeskChange }) {
   const internalRef = useRef(null);
   const playerRef = bodyRef ?? internalRef;
   const keys = useRef({});
   const activeRef = useRef(active);
+  const nearDeskRef = useRef(null);
 
   // Survival state
   const [isCovered, setIsCovered] = useState(false);
@@ -111,16 +112,21 @@ export default function Player({ bodyRef, active = true, activeProp, setActivePr
     clampToRoom(player.position, PLAYER_RADIUS, ROOM_BOUNDS);
 
     // Take cover logic (near desk + C key).
-    let nearDesk = false;
+    let nearDesk = null;
     for (const desk of DESKS) {
       const dx = player.position.x - desk.position[0];
       const dz = player.position.z - desk.position[2];
       if (Math.sqrt(dx * dx + dz * dz) < 1.5) {
-        nearDesk = true;
+        nearDesk = desk.position;
         break;
       }
     }
-    const canTakeCover = pressed.KeyC && nearDesk;
+    const nearDeskId = nearDesk ? `${nearDesk[0]},${nearDesk[2]}` : null;
+    if (nearDeskId !== nearDeskRef.current) {
+      nearDeskRef.current = nearDeskId;
+      onNearDeskChange?.(nearDesk);
+    }
+    const canTakeCover = Boolean(pressed.KeyC && nearDesk);
     if (canTakeCover !== isCovered) {
       setIsCovered(canTakeCover);
       onCoverChange?.(canTakeCover);
@@ -134,7 +140,7 @@ export default function Player({ bodyRef, active = true, activeProp, setActivePr
       const dist = Math.sqrt(dx * dx + dz * dz);
       if (dist < 1.8) {
         currentActiveProp = prop;
-        if (pressed.KeyF) {
+        if (pressed.KeyF && currentProp?.id !== prop.id) {
           updateActiveProp(prop);
           // This branch can run on every frame while F is held, so the
           // diagnostic is development-only and throttled.
