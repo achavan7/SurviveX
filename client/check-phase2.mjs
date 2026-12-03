@@ -121,6 +121,22 @@ for (const road of R.ALL_ROADS) {
   );
 }
 
+// Milestone 2 city expansion: the planned network is part of the live data.
+check("planned road set is present", R.PLANNED_ROADS.length === 10);
+check(
+  "planned road ids are unique",
+  new Set(R.PLANNED_ROADS.map((road) => road.id)).size === R.PLANNED_ROADS.length
+);
+const surfaceNames = [...R.EXISTING_ROADS, ...R.PLANNED_ROADS, ...R.BRIDGES].map((road) => road.name);
+check(
+  "all road surface names are unique",
+  new Set(surfaceNames).size === surfaceNames.length
+);
+check(
+  "planned roads have positive widths",
+  R.PLANNED_ROADS.every((road) => Number.isFinite(road.width) && road.width > 0)
+);
+
 // ---------------------------------------------------------------------------
 // 5. Bridges cross the river
 // ---------------------------------------------------------------------------
@@ -230,4 +246,5 @@ if (failures.length > 0) {
 console.log(`✓ Phase 2 checks passed (${checks} checks)`);
 console.log(`  terrain max cell step : ${maxStep.toFixed(2)}m`);
 console.log(`  road network          : ${roads.length} roads, ${components.size} component(s)`);
+console.log(`  planned roads         : ${R.PLANNED_ROADS.length}`);
 console.log(`  harbour quay          : (${R.HARBOUR_QUAY.x}, ${R.HARBOUR_QUAY.z})`);

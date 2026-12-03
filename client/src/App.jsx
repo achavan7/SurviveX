@@ -115,20 +115,27 @@ function readStoredSession() {
     ) {
       return null;
     }
-    return parsed;
+    return {
+      ...parsed,
+      sessionToken: typeof parsed.sessionToken === 'string' ? parsed.sessionToken : null,
+      // Legacy guest sessions stored this before capability tokens existed.
+      ownerId: typeof parsed.ownerId === 'string' ? parsed.ownerId : null,
+      authenticated: Boolean(parsed.authenticated),
+    };
   } catch {
     return null;
   }
 }
 
-function writeStoredSession(sessionId, missionCode, owner) {
+function writeStoredSession(sessionId, missionCode, owner, token) {
   try {
     window.sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
         sessionId,
         missionCode,
-        ownerId: owner?.userId ?? null,
+        sessionToken: token ?? null,
+        ownerId: owner?.ownerId ?? null,
         authenticated: Boolean(owner?.authenticated),
       })
     );
@@ -189,6 +196,20 @@ export default function App() {
   // Confirmed by the API. Keeping it in state means effects (multiplayer join,
   // pending-zone retry) automatically re-run when a session is restored/started.
   const [sessionId, setSessionId] = useState(null);
+
+  // Ownership proof for progress/complete requests. New sessions use the signed
+  // capability token; saved guest sessions can migrate with their stored owner
+  // id once and then replace it with the token returned by the server.
+  const sessionTokenRef = useRef(null);
+  const legacyOwnerIdRef = useRef(null);
+
+  const sessionAccess = useCallback((stored) => {
+    const token = stored?.sessionToken || sessionTokenRef.current;
+    if (token) return { sessionToken: token };
+
+    const ownerId = stored?.ownerId || legacyOwnerIdRef.current;
+    return ownerId ? { legacyOwnerId: ownerId } : {};
+  }, []);
 
   // Phase 2A: Disaster state (none | earthquake | aftermath)
   const [disasterState, setDisasterState] = useState("none");
@@ -453,17 +474,17 @@ export default function App() {
   const markMissionComplete = useCallback(async (id) => {
     setCompletedAtMs((prev) => prev ?? Date.now());
     if (!id) return;
-    await completeSession(id);
-  }, []);
+    await completeSession(id, access);
+  }, [sessionAccess]);
 
   const persistZone = useCallback(
-    async (zoneId, id = sessionId) => {
+    async (zoneId, id = sessionId, access = sessionAccess()) => {
       if (!id) {
         pendingZonesRef.current.add(zoneId);
         return;
       }
 
-      const res = await updateSessionProgress(id, zoneId);
+      const res = await updateSessionProgress(id, zoneId, access);
       if (!res.ok) {
         // Backend temporarily unavailable: remember the zone and retry later.
         pendingZonesRef.current.add(zoneId);
@@ -471,15 +492,16 @@ export default function App() {
       }
 
       const data = res.data?.data;
+      if (data?.sessionToken) sessionTokenRef.current = data.sessionToken;
       applyServerProgress(data);
-      if (data?.completed) await markMissionComplete(id);
+      if (data?.completed) await markMissionComplete(id, access);
     },
-    [applyServerProgress, markMissionComplete, sessionId]
+    [applyServerProgress, markMissionComplete, sessionAccess, sessionId]
   );
 
   // Send any discoveries that failed while the backend was offline.
   const flushPendingZones = useCallback(
-    async (id = sessionId) => {
+    async (id = sessionId, access = sessionAccess()) => {
       if (!id || pendingZonesRef.current.size === 0) return;
       if (flushingRef.current) return;
 
@@ -488,13 +510,13 @@ export default function App() {
         const zones = [...pendingZonesRef.current];
         pendingZonesRef.current.clear();
         for (const zoneId of zones) {
-          await persistZone(zoneId, id);
+          await persistZone(zoneId, id, access);
         }
       } finally {
         flushingRef.current = false;
       }
     },
-    [persistZone, sessionId]
+    [persistZone, sessionAccess, sessionId]
   );
 
   // Restore the session this browser used last time. GET is deliberately the
@@ -511,14 +533,28 @@ export default function App() {
 
       if (!storedSessionMatchesIdentity(stored)) {
         clearStoredSession();
+        sessionTokenRef.current = null;
+        legacyOwnerIdRef.current = null;
         setPhase("idle");
         return;
       }
 
-      const res = await getSessionProgress(stored.sessionId);
+      const access = sessionAccess(stored);
+      const res = await getSessionProgress(stored.sessionId, access);
 
       if (res.ok && res.data?.success) {
         const data = res.data.data;
+        sessionTokenRef.current = data.sessionToken || null;
+        legacyOwnerIdRef.current = null;
+
+        // Upgrade legacy guest records as soon as the server issues a token.
+        writeStoredSession(
+          data.sessionId,
+          stored.missionCode,
+          { ownerId: stored.ownerId, authenticated: stored.authenticated },
+          data.sessionToken
+        );
+
         setSessionId(data.sessionId);
         applyServerProgress(data);
         setSessionError(null);
@@ -531,20 +567,25 @@ export default function App() {
         setPhase("playing");
 
         if ((data.progress ?? 0) >= 100 && data.status !== "COMPLETED") {
-          await markMissionComplete(data.sessionId);
+          await markMissionComplete(
+            data.sessionId,
+            data.sessionToken ? { sessionToken: data.sessionToken } : access
+          );
         }
         return;
       }
 
-      if (res.status === 404) {
+      if ([401, 403, 404].includes(res.status)) {
         clearStoredSession();
+        sessionTokenRef.current = null;
+        legacyOwnerIdRef.current = null;
         setSessionError(ERROR_MESSAGES.expired);
       } else {
         setSessionError(ERROR_MESSAGES.offline);
       }
       setPhase("idle");
     },
-    [applyServerProgress, markMissionComplete]
+    [applyServerProgress, markMissionComplete, sessionAccess]
   );
 
   // Runs once, as soon as the mission code is known (backend data or fallback).
@@ -585,11 +626,19 @@ export default function App() {
       // account that no longer authenticates.
       if (identity && data.authenticated === false) clearSession();
 
+      sessionTokenRef.current = data.sessionToken || null;
+      legacyOwnerIdRef.current = null;
+
       setSessionId(data.sessionId);
-      writeStoredSession(data.sessionId, missionCode, {
-        userId: data.userId,
-        authenticated: data.authenticated,
-      });
+      writeStoredSession(
+        data.sessionId,
+        missionCode,
+        {
+          ownerId: identity?.player?.id ?? null,
+          authenticated: Boolean(data.authenticated),
+        },
+        data.sessionToken
+      );
       applyServerProgress(data);
       setSessionStartMs(
         data.startedAt ? new Date(data.startedAt).getTime() : Date.now()
@@ -676,16 +725,12 @@ export default function App() {
         if (!mounted) return;
 
         if (healthRes.data?.data || healthRes.data?.error) {
-          const payload = healthRes.data?.data ?? healthRes.data?.error?.details ?? {};
-          const dbStatus = payload.database?.status;
           const healthy = healthRes.ok && healthRes.data?.success;
           setBackendStatus({
             loading: false,
             connected: true,
-            dbStatus,
-            message: healthy
-              ? "API connected"
-              : healthRes.data?.error?.message || payload.status || "API degraded",
+            dbStatus: healthy ? "connected" : "disconnected",
+            message: healthy ? "API connected" : "API degraded",
           });
         } else {
           setBackendStatus({ loading: false, connected: false, message: "API unreachable" });
