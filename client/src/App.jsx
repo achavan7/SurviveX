@@ -189,6 +189,7 @@ export default function App() {
 
   // Phase 2A: Disaster state (none | earthquake | aftermath)
   const [disasterState, setDisasterState] = useState("none");
+  const [isCovered, setIsCovered] = useState(false);
 
   // HUD state for hazards and action prompts
   const [hazardState, setHazardState] = useState({
@@ -198,6 +199,7 @@ export default function App() {
 
   // Other players in the room (for multiplayer)
   const [remotePlayers, setRemotePlayers] = useState({});
+  const [multiplayerStatus, setMultiplayerStatus] = useState("idle");
 
   // My player ID (to filter myself from remotePlayers)
   const myPlayerId = useRef(null);
@@ -278,24 +280,35 @@ export default function App() {
     let cancelled = false;
     (async () => {
       const initialized = await multiplayerClient.initialize();
-      if (!initialized || cancelled) return;
+      if (cancelled) return;
+      if (!initialized) {
+        setMultiplayerStatus("local");
+        return;
+      }
 
       const room = await multiplayerClient.joinRoom(sessionId, {
         name: getPlayerName(),
         spawnX: PLAYER_SPAWN[0],
         spawnZ: PLAYER_SPAWN[2],
       });
-      if (!cancelled && room) {
+      if (cancelled) return;
+
+      if (room) {
         // In @colyseus/sdk 0.18 the client's own id is `room.sessionId`.
         // The server keys state.players by this same client.sessionId.
         myPlayerId.current = room.sessionId;
+        setMultiplayerStatus("connected");
         debug("multiplayer", "Joined room", { roomId: room.roomId ?? room.id });
+      } else {
+        setMultiplayerStatus("local");
       }
     })();
 
     return () => {
       cancelled = true;
       multiplayerClient.leave();
+      setMultiplayerStatus("idle");
+      setRemotePlayers({});
     };
   }, [phase, sessionId]);
 
@@ -681,6 +694,7 @@ export default function App() {
               active={phase === "playing"}
               activeProp={activeProp}
               setActiveProp={setActiveProp}
+              onCoverChange={setIsCovered}
               onPositionUpdate={(pos) =>
                 multiplayerClient.sendMove(pos.x, pos.y, pos.z, pos.rotY)
               }
@@ -796,127 +810,34 @@ export default function App() {
         </div>
       </header>
 
-      <section className="mission-card" title={missionSource === "backend" ? "Loaded from backend" : "Using local fallback"}>
-        <p className="eyebrow">
-          MISSION {scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001"}
-        </p>
-        <h2>{scene === "coastal" ? COASTAL_MISSION.title : mission.title}</h2>
-        <p>{scene === "coastal" ? COASTAL_MISSION.description : mission.description}</p>
-
-        {(() => {
-          const activeSummary = scene === "coastal" ? coastalSummary : summary;
-          return (
-            <>
-              <div
-                className="mission-progress"
-                role="progressbar"
-                aria-label="Mission progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={activeSummary.progress}
-              >
-                <span style={{ width: `${activeSummary.progress}%` }} />
-              </div>
-              <div className="mission-progress-meta">
-                <small>
-                  OBJECTIVE: {(scene === "coastal" ? COASTAL_MISSION.objective : mission.objective || "").toUpperCase() || "EXPLORE THE ENVIRONMENT"}
-                </small>
-                <span className="mission-percentage">{activeSummary.progress}%</span>
-              </div>
-            </>
-          );
-        })()}
-
-        <div className="mission-actions">
-          {scene === "classroom" && phase === "playing" && (
-            <p className="mission-session">
-              <span className="status-dot" />
-              MISSION IN PROGRESS
-            </p>
-          )}
-          {scene === "classroom" && phase !== "playing" && (
-            <button
-              type="button"
-              className="mission-start"
-              onClick={startMission}
-              disabled={phase === "starting" || phase === "restoring" || missionState === "loading"}
-            >
-              {phase === "starting"
-                ? "STARTING…"
-                : phase === "restoring"
-                  ? "RESTORING…"
-                  : "START MISSION"}
-            </button>
-          )}
-          {scene === "classroom" && summary.isComplete && phase === "playing" && (
-            <button type="button" className="mission-next" onClick={startCoastalMission}>
-              START MISSION 002
-            </button>
-          )}
-          {scene === "coastal" && (
-            <button type="button" className="mission-return" onClick={returnToClassroom}>
-              RETURN TO CLASSROOM
-            </button>
-          )}
-
-          {scene === "classroom" && missionState === "loading" && (
-            <p className="mission-hint">Loading mission…</p>
-          )}
-          {scene === "classroom" && missionState === "fallback" && (
-            <p className="mission-hint">
-              Briefing unavailable from the server — using the built-in mission.
-            </p>
-          )}
-          {scene === "classroom" && sessionError && (
-            <p className="mission-error" role="alert">
-              {sessionError}
-            </p>
-          )}
-        </div>
-
-        <div className="zone-summary">
-          {(() => {
-            const activeSummary = scene === "coastal" ? coastalSummary : summary;
-            return (
-              <>
-                <div>
-                  <span className="zone-summary-title">
-                    EXPLORED ({activeSummary.explored.length}/{activeSummary.totalCount})
-                  </span>
-                  {activeSummary.explored.length > 0 ? (
-                    <ul>
-                      {activeSummary.explored.map((zone) => (
-                        <li key={zone.id}>{zone.name}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="zone-empty">None yet</p>
-                  )}
-                </div>
-                <div>
-                  <span className="zone-summary-title">REMAINING</span>
-                  {activeSummary.remaining.length > 0 ? (
-                    <ul>
-                      {activeSummary.remaining.map((zone) => (
-                        <li key={zone.id}>{zone.name}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="zone-empty">All zones explored</p>
-                  )}
-                </div>
-              </>
-            );
-          })()}
-        </div>
-      </section>
-
       <Hud
         disasterState={disasterState}
         phase={phase}
         scene={scene}
         extinguisherRef={extinguisherRef}
         playerRef={playerRef}
+        isCovered={scene === "classroom" && phase === "playing" && isCovered}
+        hasNearbyFire={scene === "classroom" && Boolean(hazardState.activeHazard?.active)}
+        holdingExtinguisher={scene === "classroom" && activeProp?.type === "fire-extinguisher"}
+        multiplayerStatus={
+          phase === "playing" && sessionId
+            ? multiplayerStatus === "idle"
+              ? "connecting"
+              : multiplayerStatus
+            : "idle"
+        }
+        remotePlayers={remotePlayers}
+        missionPanel={{
+          mission,
+          missionSource,
+          missionState,
+          sessionError,
+          summary,
+          coastalSummary,
+          onStartMission: startMission,
+          onStartCoastalMission: startCoastalMission,
+          onReturnToClassroom: returnToClassroom,
+        }}
       />
 
       <div className="scene-label">

@@ -14,9 +14,17 @@
 }
 
 .hud-slot-top-left {
-  top: 96px;
+  top: 120px;
   left: 28px;
   align-items: flex-start;
+}
+
+.hud-slot-top-left .mission-card {
+  position: static;
+  top: auto;
+  left: auto;
+  width: min(310px, calc(100vw - 56px));
+  pointer-events: auto;
 }
 
 .hud-slot-top-right {
@@ -235,10 +243,207 @@
   background: #ef4444;
 }
 
+.player-status-hud {
+  min-width: 225px;
+  max-width: calc(100vw - 56px);
+  padding: 12px 15px;
+  border: 1px solid #ffffffa8;
+  border-radius: 14px;
+  background: #f8fbf2e8;
+  color: #1d3042;
+  box-shadow: 0 12px 32px #243c4d18;
+  backdrop-filter: blur(14px);
+}
+
+.player-status-hud.is-warning {
+  border-color: #f59e0b99;
+}
+
+.player-status-hud.is-danger {
+  border-color: #ef4444a6;
+}
+
+.player-status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.player-status-title {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  color: #43534d;
+}
+
+.player-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #176e50;
+}
+
+.player-status-hud.is-warning .player-status-pill {
+  color: #92400e;
+}
+
+.player-status-hud.is-danger .player-status-pill {
+  color: #b91c1c;
+}
+
+.player-status-hud.is-neutral .player-status-pill {
+  color: #475569;
+}
+
+.player-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.player-health-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #26394b;
+}
+
+.player-health-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-placeholder-tag {
+  padding: 1px 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.player-health-value {
+  font-family: "Space Grotesk", sans-serif;
+  color: #176e50;
+}
+
+.player-health-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dce5de;
+}
+
+.player-health-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #20a76a;
+  transition: width 160ms ease, background-color 160ms ease;
+}
+
+.player-status-hud.is-danger .player-health-fill {
+  background: #ef4444;
+}
+
+.player-status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.player-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.player-badge.is-covered {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.player-badge.is-gear {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.mp-status-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 225px;
+  max-width: calc(100vw - 56px);
+  padding: 9px 14px;
+  border: 1px solid #ffffffa8;
+  border-radius: 999px;
+  background: #f8fbf2e8;
+  color: #1d3042;
+  box-shadow: 0 10px 26px #243c4d14;
+  backdrop-filter: blur(14px);
+}
+
+.mp-status-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.mp-status-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #43534d;
+}
+
+.mp-status-hud.is-connected .mp-status-label {
+  color: #176e50;
+}
+
+.mp-status-hud.is-connecting .mp-status-label {
+  color: #92400e;
+}
+
+.mp-status-count {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #26394b;
+}
+
 @media (max-width: 600px) {
   .hud-slot-top-left {
-    top: 84px;
+    top: 95px;
     left: 16px;
+  }
+
+  .hud-slot-top-left .mission-card {
+    width: min(310px, calc(100vw - 32px));
   }
 
   .hud-slot-top-right {
@@ -253,6 +458,25 @@
 
   .smoke-hud-value {
     font-size: 11px;
+  }
+
+  .player-status-hud {
+    min-width: 175px;
+    padding: 9px 11px;
+  }
+
+  .player-status-pill {
+    font-size: 9px;
+  }
+
+  .mp-status-hud {
+    min-width: 175px;
+    padding: 7px 11px;
+    gap: 8px;
+  }
+
+  .mp-status-count {
+    font-size: 10px;
   }
 
   .hud-slot-bottom-left {
