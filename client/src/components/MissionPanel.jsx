@@ -17,6 +17,7 @@ export default function MissionPanel({
   onStartCoastalMission,
   onReturnToClassroom,
   onOpenResults,
+  onOpenGuide,
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -51,6 +52,15 @@ export default function MissionPanel({
           MISSION {scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001"}
         </p>
         <div className="mission-card-tools">
+          {onOpenGuide && (
+            <button
+              type="button"
+              className="mission-tool-btn"
+              onClick={onOpenGuide}
+            >
+              Guide
+            </button>
+          )}
           {onOpenResults && (
             <button
               type="button"

@@ -13,6 +13,7 @@ import Hud from "./components/Hud.jsx";
 import { hazardsRegistry } from "./game/hazards.js";
 import { resolveActionPrompt, sameActionPrompt } from "./game/actionPrompts.js";
 import { normalizeDisasterAlert } from "./game/disasterAdapter.js";
+import { getTopicForContext } from "./game/learningContent.js";
 import { computeSurvivalScore } from "./game/survivalScore.js";
 import { EMERGENCY_PROPS, PLAYER_SPAWN } from "./scenes/classroomLayout.js";
 import {
@@ -199,6 +200,7 @@ export default function App() {
   const [completedAtMs, setCompletedAtMs] = useState(null);
   const [dismissedCompletionFor, setDismissedCompletionFor] = useState(null);
   const [resultsOpen, setResultsOpen] = useState(false);
+  const [learningTopicId, setLearningTopicId] = useState(null);
 
   // HUD state for hazards and action prompts
   const [hazardState, setHazardState] = useState({
@@ -867,6 +869,14 @@ export default function App() {
           sessionStartMs && completedAtMs
             ? Math.max(0, Math.round((completedAtMs - sessionStartMs) / 1000))
             : null;
+        const defaultTopic = getTopicForContext({
+          scene,
+          disasterState,
+          hasNearbyFire:
+            scene === "classroom" && Boolean(hazardState.activeHazard?.active),
+          holdingExtinguisher:
+            scene === "classroom" && activeProp?.type === "fire-extinguisher",
+        });
         const scoreReport = computeSurvivalScore({
           zonesExplored: activeSummary.explored.length,
           totalZones: activeSummary.totalCount,
@@ -914,12 +924,14 @@ export default function App() {
               onStartCoastalMission: startCoastalMission,
               onReturnToClassroom: returnToClassroom,
               onOpenResults: () => setResultsOpen(true),
+              onOpenGuide: () => setLearningTopicId(defaultTopic.id),
             }}
             completionModal={{
               visible:
                 activeSummary.isComplete &&
                 dismissedCompletionFor !== scene &&
-                !resultsOpen,
+                !resultsOpen &&
+                !learningTopicId,
               missionCode: activeCode,
               missionTitle: activeTitle,
               summary: activeSummary,
@@ -939,6 +951,12 @@ export default function App() {
               scoreReport,
               sessionId,
               onClose: () => setResultsOpen(false),
+            }}
+            learningGuide={{
+              visible: Boolean(learningTopicId),
+              topicId: learningTopicId,
+              onOpen: (topicId) => setLearningTopicId(topicId || defaultTopic.id),
+              onClose: () => setLearningTopicId(null),
             }}
           />
         );

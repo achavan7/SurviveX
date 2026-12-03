@@ -1,6 +1,7 @@
 import EmergencyAlert from "./EmergencyAlert.jsx";
 import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
 import InventoryUI from "./InventoryUI.jsx";
+import LearningPanel from "./LearningPanel.jsx";
 import MissionCompleteModal from "./MissionCompleteModal.jsx";
 import MissionPanel from "./MissionPanel.jsx";
 import MissionResultsModal from "./MissionResultsModal.jsx";
@@ -29,6 +30,7 @@ export default function Hud({
   missionPanel,
   completionModal,
   resultsModal,
+  learningGuide,
   multiplayerStatus = "idle",
   remotePlayers = {},
 }) {
@@ -59,6 +61,17 @@ export default function Hud({
       </div>
 
       <div className="hud-slot hud-slot-bottom-left">
+        {phase === "playing" && (
+          <LearningPanel
+            mode="tip"
+            visible
+            scene={scene}
+            disasterState={disasterState}
+            hasNearbyFire={hasNearbyFire}
+            holdingExtinguisher={holdingExtinguisher}
+            onOpenGuide={learningGuide?.onOpen}
+          />
+        )}
         <footer className="controls-card">
           <span className="controls-title">MOVEMENT</span>
           <div className="key-row">
@@ -97,6 +110,16 @@ export default function Hud({
 
       {resultsModal?.visible && (
         <MissionResultsModal {...resultsModal} />
+      )}
+
+      {learningGuide?.visible && (
+        <LearningPanel
+          key={learningGuide.topicId || "default"}
+          mode="guide"
+          visible
+          initialTopicId={learningGuide.topicId}
+          onClose={learningGuide.onClose}
+        />
       )}
     </div>
   );
