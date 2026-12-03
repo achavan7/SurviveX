@@ -1,15 +1,18 @@
+import EmergencyAlert from "./EmergencyAlert.jsx";
 import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
 import InventoryUI from "./InventoryUI.jsx";
 import MissionPanel from "./MissionPanel.jsx";
 import MultiplayerStatusUI from "./MultiplayerStatusUI.jsx";
 import PlayerStatusUI from "./PlayerStatusUI.jsx";
 import SmokeUI from "./SmokeUI.jsx";
+import { normalizeDisasterAlert } from "../game/disasterAdapter.js";
 import "./Hud.css";
 
 // DOM overlay layered above the 3D Canvas with pointer-events disabled on the
 // container so camera/canvas interactions pass straight through empty space.
 export default function Hud({
   disasterState,
+  disasterAlert,
   phase,
   scene,
   extinguisherRef,
@@ -80,13 +83,9 @@ export default function Hud({
         <InventoryUI activeProp={activeProp} scene={scene} />
       </div>
 
-      {disasterState === "earthquake" && (
-        <div className="disaster-banner" role="alert">
-          <span className="disaster-eyebrow">EMERGENCY ALERT</span>
-          <strong>EARTHQUAKE DETECTED!</strong>
-          <p>Drop, Cover, and Hold On! Find a safe spot under the student desks.</p>
-        </div>
-      )}
+      <EmergencyAlert
+        alert={disasterAlert ?? normalizeDisasterAlert(disasterState)}
+      />
     </div>
   );
 }
