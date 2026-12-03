@@ -22,6 +22,7 @@ const SHAKE_INTENSITY = 0.25;
 export default function FollowCamera({
   targetRef,
   disasterState = "none",
+  reduceMotion = false,
   offset,
   lookAtHeight,
 }) {
@@ -38,7 +39,8 @@ export default function FollowCamera({
     const target = targetRef.current;
     if (!target) return;
 
-    const shake = disasterState === "earthquake" ? SHAKE_INTENSITY : 0;
+    const shake =
+      !reduceMotion && disasterState === "earthquake" ? SHAKE_INTENSITY : 0;
     desiredPosition.current.set(
       target.position.x + camOffset.x + (Math.random() - 0.5) * shake,
       target.position.y + camOffset.y + (Math.random() - 0.5) * shake,

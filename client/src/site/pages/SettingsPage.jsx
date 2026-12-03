@@ -1,9 +1,25 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import GameSettingsFields from '../../components/GameSettingsFields.jsx';
+import {
+  readGameSettings,
+  resetGameSettings,
+  writeGameSettings,
+} from '../../game/gameSettings.js';
 import Avatar from '../Avatar.jsx';
 import { useAuth } from '../context/useAuth.js';
 
 export default function SettingsPage() {
   const { player, signOut } = useAuth();
+  const [gameSettings, setGameSettings] = useState(readGameSettings);
+
+  function handleSettingsChange(next) {
+    setGameSettings(writeGameSettings(next));
+  }
+
+  function handleSettingsReset() {
+    setGameSettings(resetGameSettings());
+  }
 
   return (
     <div className="sx-account">
@@ -26,6 +42,20 @@ export default function SettingsPage() {
             </Link>
           </div>
         </header>
+
+        <section className="sx-panel">
+          <div className="sx-panel__head">
+            <div>
+              <span className="sx-eyebrow">GAME PREFERENCES</span>
+              <h2>Audio, Notifications & Comfort</h2>
+            </div>
+          </div>
+          <GameSettingsFields
+            settings={gameSettings}
+            onChange={handleSettingsChange}
+            onReset={handleSettingsReset}
+          />
+        </section>
 
         <section className="sx-panel">
           <div className="sx-panel__head">

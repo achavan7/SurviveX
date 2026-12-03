@@ -13,6 +13,11 @@ import Hud from "./components/Hud.jsx";
 import { hazardsRegistry } from "./game/hazards.js";
 import { resolveActionPrompt, sameActionPrompt } from "./game/actionPrompts.js";
 import { normalizeDisasterAlert } from "./game/disasterAdapter.js";
+import {
+  readGameSettings,
+  resetGameSettings,
+  writeGameSettings,
+} from "./game/gameSettings.js";
 import { getTopicForContext } from "./game/learningContent.js";
 import { computeSurvivalScore } from "./game/survivalScore.js";
 import { EMERGENCY_PROPS, PLAYER_SPAWN } from "./scenes/classroomLayout.js";
@@ -202,6 +207,16 @@ export default function App({ onExitWorld }) {
   const [resultsOpen, setResultsOpen] = useState(false);
   const [learningTopicId, setLearningTopicId] = useState(null);
   const [paused, setPaused] = useState(false);
+  const [gameSettings, setGameSettings] = useState(readGameSettings);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const handleSettingsChange = useCallback((next) => {
+    setGameSettings(writeGameSettings(next));
+  }, []);
+
+  const handleSettingsReset = useCallback(() => {
+    setGameSettings(resetGameSettings());
+  }, []);
 
   // HUD state for hazards and action prompts
   const [hazardState, setHazardState] = useState({
@@ -719,19 +734,24 @@ export default function App({ onExitWorld }) {
     scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001";
   const activeTitle =
     scene === "coastal" ? COASTAL_MISSION.title : mission.title;
-  const isPlaying = phase === "playing" && !paused;
+  const isPlaying = phase === "playing" && !paused && !settingsOpen;
   const completionVisible =
     activeSummary.isComplete &&
     dismissedCompletionFor !== scene &&
     !resultsOpen &&
     !learningTopicId &&
-    !paused;
+    !paused &&
+    !settingsOpen;
 
   // Escape closes the topmost modal if one is open; otherwise toggles pause
   // while a mission is active.
   useEffect(() => {
     const handleEsc = (e) => {
       if (e.code !== "Escape" && e.key !== "Escape") return;
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return;
+      }
       if (learningTopicId) {
         setLearningTopicId(null);
         return;
@@ -750,7 +770,7 @@ export default function App({ onExitWorld }) {
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [phase, scene, learningTopicId, resultsOpen, completionVisible]);
+  }, [phase, scene, settingsOpen, learningTopicId, resultsOpen, completionVisible]);
 
   // Frame-loop work lives in WorldUpdater (inside the Canvas), where useFrame
   // has an R3F context. Calling it here in App would throw.
@@ -810,11 +830,16 @@ export default function App({ onExitWorld }) {
         )}
 
         {scene === "classroom" ? (
-          <FollowCamera targetRef={playerRef} disasterState={disasterState} />
+          <FollowCamera
+            targetRef={playerRef}
+            disasterState={disasterState}
+            reduceMotion={gameSettings.reduceMotion}
+          />
         ) : (
           <FollowCamera
             targetRef={playerRef}
             disasterState={disasterState}
+            reduceMotion={gameSettings.reduceMotion}
             offset={[COASTAL_CAMERA_OFFSET[0], COASTAL_CAMERA_OFFSET[1], COASTAL_CAMERA_OFFSET[2]]}
             lookAtHeight={COASTAL_LOOK_AT_HEIGHT}
           />
@@ -857,7 +882,14 @@ export default function App({ onExitWorld }) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <div className="game-header-actions">
+          <button
+            type="button"
+            className="header-action-btn"
+            onClick={() => setSettingsOpen(true)}
+          >
+            Settings
+          </button>
           {phase === "playing" && (
             <button
               type="button"
@@ -999,11 +1031,14 @@ export default function App({ onExitWorld }) {
               onOpen: (topicId) => setLearningTopicId(topicId || defaultTopic.id),
               onClose: () => setLearningTopicId(null),
             }}
+            showLearningTips={gameSettings.showLearningTips}
+            reduceMotion={gameSettings.reduceMotion}
             pauseMenu={{
-              visible: paused && phase === "playing",
+              visible: paused && phase === "playing" && !settingsOpen,
               multiplayerConnected: multiplayerStatus === "connected",
               isAuthenticated: Boolean(currentAuthIdentity()),
               onResume: () => setPaused(false),
+              onOpenSettings: () => setSettingsOpen(true),
               onOpenGuide: () => {
                 setPaused(false);
                 setLearningTopicId(defaultTopic.id);
@@ -1018,6 +1053,13 @@ export default function App({ onExitWorld }) {
                 }
               },
             }}
+            settingsModal={{
+              visible: settingsOpen,
+              settings: gameSettings,
+              onChange: handleSettingsChange,
+              onReset: handleSettingsReset,
+              onClose: () => setSettingsOpen(false),
+            }}
           />
         );
       })()}
@@ -1027,7 +1069,7 @@ export default function App({ onExitWorld }) {
         {scene === "coastal" ? "COASTAL DISTRICT · ZONE B" : "CLASSROOM · ZONE A"}
       </div>
 
-      {notification && (
+      {gameSettings.showZoneToasts && notification && (
         <div className="zone-toast" role="status" key={notification.token}>
           <span className="zone-toast-eyebrow">ZONE DISCOVERED</span>
           <strong>{notification.name}</strong>

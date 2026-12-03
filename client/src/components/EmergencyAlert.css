@@ -151,6 +151,11 @@
   }
 }
 
+[data-reduce-motion="true"] .disaster-screen-pulse,
+[data-reduce-motion="true"] .emergency-alert.is-danger {
+  animation: none;
+}
+
 @media (max-width: 600px) {
   .emergency-alert {
     top: 88px;

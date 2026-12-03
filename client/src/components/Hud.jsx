@@ -1,5 +1,6 @@
 import EmergencyAlert from "./EmergencyAlert.jsx";
 import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
+import GameSettingsModal from "./GameSettingsModal.jsx";
 import InventoryUI from "./InventoryUI.jsx";
 import LearningPanel from "./LearningPanel.jsx";
 import MissionCompleteModal from "./MissionCompleteModal.jsx";
@@ -33,11 +34,19 @@ export default function Hud({
   resultsModal,
   learningGuide,
   pauseMenu,
+  settingsModal,
+  showLearningTips = true,
+  reduceMotion = false,
   multiplayerStatus = "idle",
   remotePlayers = {},
 }) {
   return (
-    <div className="hud-overlay" data-phase={phase} data-scene={scene}>
+    <div
+      className="hud-overlay"
+      data-phase={phase}
+      data-scene={scene}
+      data-reduce-motion={reduceMotion ? "true" : "false"}
+    >
       <div className="hud-slot hud-slot-top-left">
         {missionPanel && (
           <MissionPanel scene={scene} phase={phase} {...missionPanel} />
@@ -63,7 +72,7 @@ export default function Hud({
       </div>
 
       <div className="hud-slot hud-slot-bottom-left">
-        {phase === "playing" && (
+        {phase === "playing" && showLearningTips && (
           <LearningPanel
             mode="tip"
             visible
@@ -125,6 +134,8 @@ export default function Hud({
       )}
 
       {pauseMenu && <PauseMenu scene={scene} {...pauseMenu} />}
+
+      {settingsModal && <GameSettingsModal {...settingsModal} />}
     </div>
   );
 }
