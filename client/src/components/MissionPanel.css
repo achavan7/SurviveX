@@ -1,0 +1,104 @@
+.mission-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mission-card-top .eyebrow {
+  margin: 0;
+}
+
+.mission-card-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mission-tool-btn {
+  padding: 4px 8px;
+  border: 1px solid #d2ddd9;
+  border-radius: 7px;
+  background: #ffffffd9;
+  color: #26394b;
+  font-family: "DM Sans", sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mission-tool-btn:hover {
+  background: #eef5f0;
+}
+
+.mission-meta-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #eef5f0;
+  color: #26394b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mission-checklist {
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid #e1e9e2;
+  list-style: none;
+}
+
+.mission-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 11px;
+  color: #43534d;
+}
+
+.mission-checklist li.is-done {
+  color: #176e50;
+}
+
+.mission-check-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.mission-checklist li.is-done .mission-check-icon {
+  border-color: #20a76a;
+  background: #20a76a;
+  color: #ffffff;
+}
+
+.mission-check-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mission-check-body strong {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mission-check-body small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #5b6d78;
+}

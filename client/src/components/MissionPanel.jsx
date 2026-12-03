@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { COASTAL_MISSION } from "../game/coastalMission.js";
+import { formatDuration } from "../game/survivalScore.js";
+import "./MissionPanel.css";
 
 export default function MissionPanel({
   scene,
@@ -9,14 +12,32 @@ export default function MissionPanel({
   sessionError,
   summary,
   coastalSummary,
+  sessionStartMs = null,
   onStartMission,
   onStartCoastalMission,
   onReturnToClassroom,
+  onOpenResults,
 }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (phase !== "playing" || !sessionStartMs) return undefined;
+    const timerId = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timerId);
+  }, [phase, sessionStartMs]);
+
   const activeMission = scene === "coastal" ? COASTAL_MISSION : mission;
   const activeSummary = scene === "coastal" ? coastalSummary : summary;
   const objectiveText =
     (activeMission.objective || "").toUpperCase() || "EXPLORE THE ENVIRONMENT";
+  const exploredIds = new Set(activeSummary.explored.map((z) => z.id));
+  const allZones = [...activeSummary.explored, ...activeSummary.remaining];
+
+  const elapsedSec =
+    phase === "playing" && sessionStartMs
+      ? Math.max(0, Math.floor((now - sessionStartMs) / 1000))
+      : null;
 
   return (
     <section
@@ -25,11 +46,33 @@ export default function MissionPanel({
         missionSource === "backend" ? "Loaded from backend" : "Using local fallback"
       }
     >
-      <p className="eyebrow">
-        MISSION {scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001"}
-      </p>
+      <div className="mission-card-top">
+        <p className="eyebrow">
+          MISSION {scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001"}
+        </p>
+        <div className="mission-card-tools">
+          {onOpenResults && (
+            <button
+              type="button"
+              className="mission-tool-btn"
+              onClick={onOpenResults}
+            >
+              Results
+            </button>
+          )}
+          <button
+            type="button"
+            className="mission-tool-btn"
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((prev) => !prev)}
+          >
+            {collapsed ? "Expand" : "Minimize"}
+          </button>
+        </div>
+      </div>
+
       <h2>{activeMission.title}</h2>
-      <p>{activeMission.description}</p>
+      {!collapsed && <p>{activeMission.description}</p>}
 
       <div
         className="mission-progress"
@@ -45,6 +88,15 @@ export default function MissionPanel({
         <small>OBJECTIVE: {objectiveText}</small>
         <span className="mission-percentage">{activeSummary.progress}%</span>
       </div>
+
+      {!collapsed && (
+        <div className="mission-meta-strip">
+          <span>
+            {activeSummary.explored.length} of {activeSummary.totalCount} objectives
+          </span>
+          <span>Time: {elapsedSec !== null ? formatDuration(elapsedSec) : "—"}</span>
+        </div>
+      )}
 
       <div className="mission-actions">
         {scene === "classroom" && phase === "playing" && (
@@ -105,34 +157,24 @@ export default function MissionPanel({
         )}
       </div>
 
-      <div className="zone-summary">
-        <div>
-          <span className="zone-summary-title">
-            EXPLORED ({activeSummary.explored.length}/{activeSummary.totalCount})
-          </span>
-          {activeSummary.explored.length > 0 ? (
-            <ul>
-              {activeSummary.explored.map((zone) => (
-                <li key={zone.id}>{zone.name}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="zone-empty">None yet</p>
-          )}
-        </div>
-        <div>
-          <span className="zone-summary-title">REMAINING</span>
-          {activeSummary.remaining.length > 0 ? (
-            <ul>
-              {activeSummary.remaining.map((zone) => (
-                <li key={zone.id}>{zone.name}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="zone-empty">All zones explored</p>
-          )}
-        </div>
-      </div>
+      {!collapsed && (
+        <ul className="mission-checklist" aria-label="Mission objectives">
+          {allZones.map((zone) => {
+            const done = exploredIds.has(zone.id);
+            return (
+              <li key={zone.id} className={done ? "is-done" : ""}>
+                <span className="mission-check-icon" aria-hidden="true">
+                  {done ? "✓" : ""}
+                </span>
+                <div className="mission-check-body">
+                  <strong>{zone.name}</strong>
+                  {zone.description && <small>{zone.description}</small>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
