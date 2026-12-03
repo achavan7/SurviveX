@@ -164,7 +164,7 @@ function storedSessionMatchesIdentity(stored) {
   return stored.ownerId === identity.playerId;
 }
 
-export default function App() {
+export default function App({ onExitWorld }) {
   // Shared handle on the player's 3D group so the camera can follow it.
   const playerRef = useRef(null);
 
@@ -201,6 +201,7 @@ export default function App() {
   const [dismissedCompletionFor, setDismissedCompletionFor] = useState(null);
   const [resultsOpen, setResultsOpen] = useState(false);
   const [learningTopicId, setLearningTopicId] = useState(null);
+  const [paused, setPaused] = useState(false);
 
   // HUD state for hazards and action prompts
   const [hazardState, setHazardState] = useState({
@@ -267,16 +268,16 @@ export default function App() {
     });
   }, [phase, scene, activeProp, disasterState, isCovered, nearDeskPos, remotePlayers]);
 
-  // Press 'E' during gameplay to trigger earthquake for testing Phase 2
+  // Press 'E' during active gameplay to trigger earthquake for testing Phase 2
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.code === "KeyE" && phase === "playing" && disasterState === "none") {
+      if (e.code === "KeyE" && phase === "playing" && !paused && disasterState === "none") {
         setDisasterState("earthquake");
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase, disasterState]);
+  }, [phase, paused, disasterState]);
 
   const disasterAlert = useMemo(
     () => normalizeDisasterAlert(disasterState),
@@ -612,6 +613,7 @@ export default function App() {
   const startCoastalMission = useCallback(() => {
     setScene("coastal");
     setPhase("playing");
+    setPaused(false);
     setNotification(null);
     setDismissedCompletionFor(null);
     setSessionStartMs(Date.now());
@@ -621,6 +623,7 @@ export default function App() {
   const returnToClassroom = useCallback(() => {
     setScene("classroom");
     setPhase("idle");
+    setPaused(false);
     setNotification(null);
     setDismissedCompletionFor(null);
   }, []);
@@ -711,6 +714,44 @@ export default function App() {
     };
   }, []);
 
+  const activeSummary = scene === "coastal" ? coastalSummary : summary;
+  const activeCode =
+    scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001";
+  const activeTitle =
+    scene === "coastal" ? COASTAL_MISSION.title : mission.title;
+  const isPlaying = phase === "playing" && !paused;
+  const completionVisible =
+    activeSummary.isComplete &&
+    dismissedCompletionFor !== scene &&
+    !resultsOpen &&
+    !learningTopicId &&
+    !paused;
+
+  // Escape closes the topmost modal if one is open; otherwise toggles pause
+  // while a mission is active.
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.code !== "Escape" && e.key !== "Escape") return;
+      if (learningTopicId) {
+        setLearningTopicId(null);
+        return;
+      }
+      if (resultsOpen) {
+        setResultsOpen(false);
+        return;
+      }
+      if (completionVisible) {
+        setDismissedCompletionFor(scene);
+        return;
+      }
+      if (phase === "playing") {
+        setPaused((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [phase, scene, learningTopicId, resultsOpen, completionVisible]);
+
   // Frame-loop work lives in WorldUpdater (inside the Canvas), where useFrame
   // has an R3F context. Calling it here in App would throw.
 
@@ -736,7 +777,7 @@ export default function App() {
             <Classroom activeProp={activeProp} />
             <Player
               bodyRef={playerRef}
-              active={phase === "playing"}
+              active={isPlaying}
               activeProp={activeProp}
               setActiveProp={setActiveProp}
               onCoverChange={handleCoverChange}
@@ -760,7 +801,7 @@ export default function App() {
             <CoastalWorld showBounds={false} debugStats={import.meta.env?.DEV} />
             <CoastalPlayer
               bodyRef={playerRef}
-              active={phase === "playing"}
+              active={isPlaying}
               onPositionUpdate={(pos) =>
                 multiplayerClient.sendMove(pos.x, pos.y, pos.z, pos.rotY)
               }
@@ -781,12 +822,12 @@ export default function App() {
 
         <ZoneDetector
           targetRef={playerRef}
-          enabled={phase === "playing"}
+          enabled={isPlaying}
           onDiscover={handleZoneDiscover}
           zones={scene === "coastal" ? COASTAL_ZONES : undefined}
         />
 
-        {scene === "classroom" && phase === "playing" && hazardState.actionPrompt && (
+        {scene === "classroom" && isPlaying && hazardState.actionPrompt && (
           <ActionPrompt
             visible
             text={hazardState.actionPrompt.text}
@@ -816,7 +857,16 @@ export default function App() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {phase === "playing" && (
+            <button
+              type="button"
+              className="header-action-btn"
+              onClick={() => setPaused(true)}
+            >
+              Pause (Esc)
+            </button>
+          )}
           <div className="status">
             <span className="status-dot" />
             {(mission.mode || "TRAINING").toUpperCase()} MODE
@@ -860,11 +910,6 @@ export default function App() {
       </header>
 
       {(() => {
-        const activeSummary = scene === "coastal" ? coastalSummary : summary;
-        const activeCode =
-          scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001";
-        const activeTitle =
-          scene === "coastal" ? COASTAL_MISSION.title : mission.title;
         const elapsedSeconds =
           sessionStartMs && completedAtMs
             ? Math.max(0, Math.round((completedAtMs - sessionStartMs) / 1000))
@@ -927,11 +972,7 @@ export default function App() {
               onOpenGuide: () => setLearningTopicId(defaultTopic.id),
             }}
             completionModal={{
-              visible:
-                activeSummary.isComplete &&
-                dismissedCompletionFor !== scene &&
-                !resultsOpen &&
-                !learningTopicId,
+              visible: completionVisible,
               missionCode: activeCode,
               missionTitle: activeTitle,
               summary: activeSummary,
@@ -957,6 +998,25 @@ export default function App() {
               topicId: learningTopicId,
               onOpen: (topicId) => setLearningTopicId(topicId || defaultTopic.id),
               onClose: () => setLearningTopicId(null),
+            }}
+            pauseMenu={{
+              visible: paused && phase === "playing",
+              multiplayerConnected: multiplayerStatus === "connected",
+              isAuthenticated: Boolean(currentAuthIdentity()),
+              onResume: () => setPaused(false),
+              onOpenGuide: () => {
+                setPaused(false);
+                setLearningTopicId(defaultTopic.id);
+              },
+              onReturnToClassroom: returnToClassroom,
+              onExitToMenu: () => {
+                setPaused(false);
+                if (onExitWorld) {
+                  onExitWorld();
+                } else {
+                  window.location.assign("/");
+                }
+              },
             }}
           />
         );

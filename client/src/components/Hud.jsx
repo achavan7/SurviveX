@@ -6,6 +6,7 @@ import MissionCompleteModal from "./MissionCompleteModal.jsx";
 import MissionPanel from "./MissionPanel.jsx";
 import MissionResultsModal from "./MissionResultsModal.jsx";
 import MultiplayerStatusUI from "./MultiplayerStatusUI.jsx";
+import PauseMenu from "./PauseMenu.jsx";
 import PlayerStatusUI from "./PlayerStatusUI.jsx";
 import SmokeUI from "./SmokeUI.jsx";
 import { normalizeDisasterAlert } from "../game/disasterAdapter.js";
@@ -31,6 +32,7 @@ export default function Hud({
   completionModal,
   resultsModal,
   learningGuide,
+  pauseMenu,
   multiplayerStatus = "idle",
   remotePlayers = {},
 }) {
@@ -121,6 +123,8 @@ export default function Hud({
           onClose={learningGuide.onClose}
         />
       )}
+
+      {pauseMenu && <PauseMenu scene={scene} {...pauseMenu} />}
     </div>
   );
 }
