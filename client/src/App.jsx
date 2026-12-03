@@ -819,6 +819,7 @@ export default function App() {
         isCovered={scene === "classroom" && phase === "playing" && isCovered}
         hasNearbyFire={scene === "classroom" && Boolean(hazardState.activeHazard?.active)}
         holdingExtinguisher={scene === "classroom" && activeProp?.type === "fire-extinguisher"}
+        activeProp={activeProp}
         multiplayerStatus={
           phase === "playing" && sessionId
             ? multiplayerStatus === "idle"
