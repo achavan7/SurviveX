@@ -28,7 +28,7 @@ const movementVector = new THREE.Vector3();
 // `activeProp`/`setActiveProp` are owned by App so the HUD and the 3D scene
 // agree on which emergency item the player is carrying. Zone discovery is
 // handled once, by ZoneDetector in App.
-export default function Player({ bodyRef, active = true, activeProp, setActiveProp, onPositionUpdate }) {
+export default function Player({ bodyRef, active = true, activeProp, setActiveProp, onPositionUpdate, onCoverChange }) {
   const internalRef = useRef(null);
   const playerRef = bodyRef ?? internalRef;
   const keys = useRef({});
@@ -121,7 +121,10 @@ export default function Player({ bodyRef, active = true, activeProp, setActivePr
       }
     }
     const canTakeCover = pressed.KeyC && nearDesk;
-    if (canTakeCover !== isCovered) setIsCovered(canTakeCover);
+    if (canTakeCover !== isCovered) {
+      setIsCovered(canTakeCover);
+      onCoverChange?.(canTakeCover);
+    }
 
     // Emergency prop interaction (Press F to use)
     let currentActiveProp = null;

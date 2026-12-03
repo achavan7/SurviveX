@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { STATUS_COLORS } from "../game/playerStatus.js";
 
 // Status indicator that pulses based on state (safe, warning, danger)
 export default function StatusIndicator({
@@ -19,20 +20,12 @@ export default function StatusIndicator({
     const pulse = 1 + 0.1 * Math.sin(elapsed * 3);
     meshRef.current.scale.setScalar(size * pulse);
 
-    // Color based on status
-    const colors = {
-      safe: "#22c55e",
-      warning: "#f59e0b",
-      danger: "#ef4444",
-      neutral: "#64748b"
-    };
-
     if (materialRef.current) {
-      materialRef.current.color.set(colors[status] || colors.neutral);
+      materialRef.current.color.set(STATUS_COLORS[status] || STATUS_COLORS.neutral);
 
       // Additional animation for danger
       if (status === "danger") {
-        materialRef.current.emissive.set(colors.danger);
+        materialRef.current.emissive.set(STATUS_COLORS.danger);
         materialRef.current.emissiveIntensity = 0.3 + 0.2 * Math.sin(elapsed * 5);
       } else {
         materialRef.current.emissive.set("#000000");
