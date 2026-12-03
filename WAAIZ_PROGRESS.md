@@ -82,3 +82,22 @@ SurviveX renders two layers stacked inside `<main className="game">` in `client/
 * **`FireExtinguisherUI` & `SmokeUI`:** Reference examples of throttled HUD widgets that poll refs/registries at 6.7–10 Hz and only update React state when values change.
 * **`TeacherDeskLOD` & `FireExtinguisherLOD` (`client/src/components/ClassroomLOD.jsx`):** Reusable `@react-three/drei` `<Detailed>` wrappers for distance-based detail swapping.
 * **`performance.js` & `smokeVisibility.js` (`client/src/game/`):** Reusable `throttle`, `createFrameThrottle`, `shallowEqual`, `computeSmokeVisibility`, and `getVisibilityLevel` utilities.
+
+---
+
+## 5. Missing Gameplay UI
+
+The items below are not implemented in the game UI yet. Each item notes whether it can be built purely on the UI side or needs new player/disaster state from **Aditya** (who owns player data, multiplayer networking, and server-side disasters).
+
+| Missing UI Feature | What It Should Do | Dependencies / Needs Data From Aditya? |
+| --- | --- | --- |
+| **Health / Oxygen / Stamina Bar** | Show player health (and smoke/oxygen or stamina impact) during fire or earthquake hazards | **Needs data from Aditya:** `health` / `maxHealth` / `oxygen` fields on `Player` (`playerSchema.js` & client `Player.jsx`) and hazard damage logic |
+| **Injuries & Status Effects** | Show active injuries or status warnings (e.g., smoke inhalation, burn, stunned) | **Needs data from Aditya:** `injuries[]` / `statusEffects` in player state and disaster damage rules |
+| **Inventory / Carried Items Bar** | Show equipped/held emergency items (extinguisher, first-aid kit, flashlight) and allow switching | **Needs data from Aditya** for multi-slot `inventory[]` on `Player`; currently only single `activeProp` exists in `App.jsx` / `Player.jsx` |
+| **Disaster / Mission Countdown Timer** | Show time remaining during an earthquake/fire drill or mission objective | **Needs data from Aditya:** `disasterStartTime` + `duration` (already on `disasterServer.js` / `SessionState`, not yet synced to React UI) or mission time limit |
+| **Pause / Settings Menu (`Esc`)** | Overlay to pause/resume, inspect controls, adjust audio/graphics settings, or exit to dashboard | **UI-only** for local settings & menu (`Hud` / `App.jsx`); **needs Aditya** if pausing affects multiplayer room rules |
+| **Mission Results / Debrief Screen** | Post-mission summary showing completion time, zones explored, safety score, and survival feedback | **Partial:** `startedAt` / `completedAt` & `visitedZones` already exist in `sessionService.js`, while **safety score / damage taken / drill grade** need data from **Aditya** |
+| **Learning Experience (Tips, Hazard Cards & Quiz)** | Interactive safety tips during drills (e.g., *Drop, Cover, Hold On*, *PASS* extinguisher steps) and short knowledge check / quiz | **Waaiz owns this:** UI + educational content can be built directly on client; **needs backend/Aditya** only if quiz scores are saved to PostgreSQL |
+| **"Take Cover" Feedback & Safety Status** | Tell the player when they are near a desk (`Press [C] to Take Cover`) and confirm `"SAFE — COVERED"` during earthquakes | **Small client wiring:** `isCovered` currently lives inside `Player.jsx` (`DESKS` distance check) and needs to be surfaced to `App.jsx` / `Hud.jsx` (or coordinated with Aditya for `Player.jsx`) |
+| **Readable 3D `ActionPrompt` Text** | Replace colored placeholder planes in `ActionPrompt.jsx` with actual readable 3D text (e.g., `"Press [F] to Extinguish Fire"`) | **UI-only (`ActionPrompt.jsx`):** No data needed from Aditya; `hazardState.actionPrompt.text` already exists |
+| **Live Server Disaster Sync Banner** | Trigger/clear `.disaster-banner` from server `"disasterStart"` / `"disasterEnd"` events instead of only local `KeyE` | **Needs coordination with Aditya:** `multiplayer.js` currently logs `"disasterStart"` without forwarding it to `App.jsx` (`disasterState`), and `"disasterEnd"` listener isn't wired |
