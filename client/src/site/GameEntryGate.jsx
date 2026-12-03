@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import App from '../App.jsx';
+import LearningPanel from '../components/LearningPanel.jsx';
 import { readSession } from './services/authStorage.js';
 import { hasEnteredWorld, markEnteredWorld } from './services/entryStorage.js';
 
@@ -12,6 +13,7 @@ export default function GameEntryGate() {
   const [entered, setEntered] = useState(
     () => hasEnteredWorld() || Boolean(readSession()?.player?.id)
   );
+  const [guideOpen, setGuideOpen] = useState(false);
 
   function enterWorld() {
     markEnteredWorld();
@@ -59,6 +61,13 @@ export default function GameEntryGate() {
           <Link className="sx-btn sx-btn--ghost sx-btn--large" to="/signup">
             Create account
           </Link>
+          <button
+            type="button"
+            className="sx-btn sx-btn--ghost sx-btn--large"
+            onClick={() => setGuideOpen(true)}
+          >
+            Preparedness Guide
+          </button>
         </div>
 
         <p className="sx-entry__note">
@@ -66,6 +75,14 @@ export default function GameEntryGate() {
           your player dashboard.
         </p>
       </div>
+
+      {guideOpen && (
+        <LearningPanel
+          mode="guide"
+          visible
+          onClose={() => setGuideOpen(false)}
+        />
+      )}
 
       <aside className="sx-entry__aside" aria-hidden="true">
         <div>

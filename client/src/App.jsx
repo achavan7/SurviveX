@@ -13,6 +13,8 @@ import Hud from "./components/Hud.jsx";
 import { hazardsRegistry } from "./game/hazards.js";
 import { resolveActionPrompt, sameActionPrompt } from "./game/actionPrompts.js";
 import { normalizeDisasterAlert } from "./game/disasterAdapter.js";
+import { getTopicForContext } from "./game/learningContent.js";
+import { computeSurvivalScore } from "./game/survivalScore.js";
 import { EMERGENCY_PROPS, PLAYER_SPAWN } from "./scenes/classroomLayout.js";
 import {
   getMissionSummary,
@@ -213,6 +215,13 @@ export default function App() {
   const [disasterState, setDisasterState] = useState("none");
   const [isCovered, setIsCovered] = useState(false);
   const [nearDeskPos, setNearDeskPos] = useState(null);
+  const [firesExtinguished, setFiresExtinguished] = useState(0);
+  const [tookCoverDuringQuake, setTookCoverDuringQuake] = useState(false);
+  const [sessionStartMs, setSessionStartMs] = useState(null);
+  const [completedAtMs, setCompletedAtMs] = useState(null);
+  const [dismissedCompletionFor, setDismissedCompletionFor] = useState(null);
+  const [resultsOpen, setResultsOpen] = useState(false);
+  const [learningTopicId, setLearningTopicId] = useState(null);
 
   // HUD state for hazards and action prompts
   const [hazardState, setHazardState] = useState({
@@ -446,9 +455,24 @@ export default function App() {
     setVisitedZones((current) => mergeVisitedZones(current, data.visitedZones));
   }, []);
 
+  const handleCoverChange = useCallback(
+    (covered) => {
+      setIsCovered(covered);
+      if (covered && disasterState === "earthquake") {
+        setTookCoverDuringQuake(true);
+      }
+    },
+    [disasterState]
+  );
+
+  const handleFireExtinguished = useCallback(() => {
+    setFiresExtinguished((count) => count + 1);
+  }, []);
+
   // The id is passed in explicitly so async restore/start flows can complete
   // against the session they just confirmed, before React commits the state.
-  const markMissionComplete = useCallback(async (id, access = sessionAccess()) => {
+  const markMissionComplete = useCallback(async (id) => {
+    setCompletedAtMs((prev) => prev ?? Date.now());
     if (!id) return;
     await completeSession(id, access);
   }, [sessionAccess]);
@@ -534,6 +558,12 @@ export default function App() {
         setSessionId(data.sessionId);
         applyServerProgress(data);
         setSessionError(null);
+        setSessionStartMs(
+          data.startedAt ? new Date(data.startedAt).getTime() : Date.now()
+        );
+        if (data.completedAt) {
+          setCompletedAtMs(new Date(data.completedAt).getTime());
+        }
         setPhase("playing");
 
         if ((data.progress ?? 0) >= 100 && data.status !== "COMPLETED") {
@@ -610,6 +640,12 @@ export default function App() {
         data.sessionToken
       );
       applyServerProgress(data);
+      setSessionStartMs(
+        data.startedAt ? new Date(data.startedAt).getTime() : Date.now()
+      );
+      setCompletedAtMs(
+        data.completedAt ? new Date(data.completedAt).getTime() : null
+      );
       setPhase("playing");
 
       await flushPendingZones(data.sessionId);
@@ -626,12 +662,16 @@ export default function App() {
     setScene("coastal");
     setPhase("playing");
     setNotification(null);
+    setDismissedCompletionFor(null);
+    setSessionStartMs(Date.now());
+    setCompletedAtMs(null);
   }, []);
 
   const returnToClassroom = useCallback(() => {
     setScene("classroom");
     setPhase("idle");
     setNotification(null);
+    setDismissedCompletionFor(null);
   }, []);
 
   // Retry zones that failed to save during a short outage. Sessions are never
@@ -659,6 +699,9 @@ export default function App() {
           (id) => coastalVisitedRef.current.includes(id) || id === zone.id
         );
         setCoastalVisited(next);
+        if (next.length >= COASTAL_ZONE_IDS.length) {
+          setCompletedAtMs((prev) => prev ?? Date.now());
+        }
         setNotification({ id: zone.id, name: zone.name, token: Date.now() });
         return;
       }
@@ -741,7 +784,7 @@ export default function App() {
               active={phase === "playing"}
               activeProp={activeProp}
               setActiveProp={setActiveProp}
-              onCoverChange={setIsCovered}
+              onCoverChange={handleCoverChange}
               onNearDeskChange={setNearDeskPos}
               onPositionUpdate={(pos) =>
                 multiplayerClient.sendMove(pos.x, pos.y, pos.z, pos.rotY)
@@ -804,6 +847,7 @@ export default function App() {
             hazardState={hazardState}
             checkProximityToHazards={checkProximityToHazards}
             consumeExtinguisherAmmo={consumeExtinguisherAmmo}
+            onFireExtinguished={handleFireExtinguished}
           />
         )}
       </Canvas>
@@ -860,37 +904,108 @@ export default function App() {
         </div>
       </header>
 
-      <Hud
-        disasterState={disasterState}
-        disasterAlert={disasterAlert}
-        phase={phase}
-        scene={scene}
-        extinguisherRef={extinguisherRef}
-        playerRef={playerRef}
-        isCovered={scene === "classroom" && phase === "playing" && isCovered}
-        hasNearbyFire={scene === "classroom" && Boolean(hazardState.activeHazard?.active)}
-        holdingExtinguisher={scene === "classroom" && activeProp?.type === "fire-extinguisher"}
-        activeProp={activeProp}
-        multiplayerStatus={
-          phase === "playing" && sessionId
-            ? multiplayerStatus === "idle"
-              ? "connecting"
-              : multiplayerStatus
-            : "idle"
-        }
-        remotePlayers={remotePlayers}
-        missionPanel={{
-          mission,
-          missionSource,
-          missionState,
-          sessionError,
-          summary,
-          coastalSummary,
-          onStartMission: startMission,
-          onStartCoastalMission: startCoastalMission,
-          onReturnToClassroom: returnToClassroom,
-        }}
-      />
+      {(() => {
+        const activeSummary = scene === "coastal" ? coastalSummary : summary;
+        const activeCode =
+          scene === "coastal" ? COASTAL_MISSION.code : mission.code || "001";
+        const activeTitle =
+          scene === "coastal" ? COASTAL_MISSION.title : mission.title;
+        const elapsedSeconds =
+          sessionStartMs && completedAtMs
+            ? Math.max(0, Math.round((completedAtMs - sessionStartMs) / 1000))
+            : null;
+        const defaultTopic = getTopicForContext({
+          scene,
+          disasterState,
+          hasNearbyFire:
+            scene === "classroom" && Boolean(hazardState.activeHazard?.active),
+          holdingExtinguisher:
+            scene === "classroom" && activeProp?.type === "fire-extinguisher",
+        });
+        const scoreReport = computeSurvivalScore({
+          zonesExplored: activeSummary.explored.length,
+          totalZones: activeSummary.totalCount,
+          elapsedSeconds,
+          firesExtinguished,
+          scene,
+          disasterTriggered: disasterState !== "none",
+          tookCoverDuringQuake,
+        });
+
+        return (
+          <Hud
+            disasterState={disasterState}
+            disasterAlert={disasterAlert}
+            phase={phase}
+            scene={scene}
+            extinguisherRef={extinguisherRef}
+            playerRef={playerRef}
+            isCovered={scene === "classroom" && phase === "playing" && isCovered}
+            hasNearbyFire={
+              scene === "classroom" && Boolean(hazardState.activeHazard?.active)
+            }
+            holdingExtinguisher={
+              scene === "classroom" &&
+              activeProp?.type === "fire-extinguisher"
+            }
+            activeProp={activeProp}
+            multiplayerStatus={
+              phase === "playing" && sessionId
+                ? multiplayerStatus === "idle"
+                  ? "connecting"
+                  : multiplayerStatus
+                : "idle"
+            }
+            remotePlayers={remotePlayers}
+            missionPanel={{
+              mission,
+              missionSource,
+              missionState,
+              sessionError,
+              summary,
+              coastalSummary,
+              sessionStartMs,
+              onStartMission: startMission,
+              onStartCoastalMission: startCoastalMission,
+              onReturnToClassroom: returnToClassroom,
+              onOpenResults: () => setResultsOpen(true),
+              onOpenGuide: () => setLearningTopicId(defaultTopic.id),
+            }}
+            completionModal={{
+              visible:
+                activeSummary.isComplete &&
+                dismissedCompletionFor !== scene &&
+                !resultsOpen &&
+                !learningTopicId,
+              missionCode: activeCode,
+              missionTitle: activeTitle,
+              summary: activeSummary,
+              elapsedSeconds,
+              scoreReport,
+              onStartCoastalMission: startCoastalMission,
+              onReturnToClassroom: returnToClassroom,
+              onOpenResults: () => setResultsOpen(true),
+              onDismiss: () => setDismissedCompletionFor(scene),
+            }}
+            resultsModal={{
+              visible: resultsOpen,
+              missionCode: activeCode,
+              missionTitle: activeTitle,
+              summary: activeSummary,
+              elapsedSeconds,
+              scoreReport,
+              sessionId,
+              onClose: () => setResultsOpen(false),
+            }}
+            learningGuide={{
+              visible: Boolean(learningTopicId),
+              topicId: learningTopicId,
+              onOpen: (topicId) => setLearningTopicId(topicId || defaultTopic.id),
+              onClose: () => setLearningTopicId(null),
+            }}
+          />
+        );
+      })()}
 
       <div className="scene-label">
         <span className="scene-label-dot" />
@@ -901,31 +1016,6 @@ export default function App() {
         <div className="zone-toast" role="status" key={notification.token}>
           <span className="zone-toast-eyebrow">ZONE DISCOVERED</span>
           <strong>{notification.name}</strong>
-        </div>
-      )}
-
-      {scene === "classroom" && summary.isComplete && (
-        <div className="mission-complete" role="status">
-          <span className="mission-complete-eyebrow">
-            MISSION {mission.code || "001"} COMPLETE
-          </span>
-          <strong>Mission Completed</strong>
-          <p>All five classroom zones explored.</p>
-          <button type="button" className="mission-next" onClick={startCoastalMission}>
-            START MISSION 002
-          </button>
-        </div>
-      )}
-      {scene === "coastal" && coastalSummary.isComplete && (
-        <div className="mission-complete" role="status">
-          <span className="mission-complete-eyebrow">
-            MISSION {COASTAL_MISSION.code} COMPLETE
-          </span>
-          <strong>Mission Completed</strong>
-          <p>All coastal zones explored.</p>
-          <button type="button" className="mission-return" onClick={returnToClassroom}>
-            RETURN TO CLASSROOM
-          </button>
         </div>
       )}
     </main>
