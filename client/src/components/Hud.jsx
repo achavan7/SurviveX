@@ -1,4 +1,5 @@
 import FireExtinguisherUI from "./FireExtinguisherUI.jsx";
+import InventoryUI from "./InventoryUI.jsx";
 import MissionPanel from "./MissionPanel.jsx";
 import MultiplayerStatusUI from "./MultiplayerStatusUI.jsx";
 import PlayerStatusUI from "./PlayerStatusUI.jsx";
@@ -16,6 +17,10 @@ export default function Hud({
   isCovered = false,
   hasNearbyFire = false,
   holdingExtinguisher = false,
+  activeProp = null,
+  health,
+  maxHealth,
+  injuries,
   missionPanel,
   multiplayerStatus = "idle",
   remotePlayers = {},
@@ -39,6 +44,9 @@ export default function Hud({
           isCovered={isCovered}
           hasNearbyFire={hasNearbyFire}
           holdingExtinguisher={holdingExtinguisher}
+          health={health}
+          maxHealth={maxHealth}
+          injuries={injuries}
         />
         <SmokeUI playerRef={playerRef} scene={scene} />
       </div>
@@ -69,6 +77,7 @@ export default function Hud({
 
       <div className="hud-slot hud-slot-bottom-center">
         <FireExtinguisherUI extinguisherRef={extinguisherRef} />
+        <InventoryUI activeProp={activeProp} scene={scene} />
       </div>
 
       {disasterState === "earthquake" && (

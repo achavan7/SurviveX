@@ -1,8 +1,12 @@
-import { STATUS_COLORS, getPlayerStatus } from "../game/playerStatus.js";
+import {
+  DEFAULT_HEALTH,
+  DEFAULT_MAX_HEALTH,
+  STATUS_COLORS,
+  getHealthLevel,
+  getPlayerStatus,
+} from "../game/playerStatus.js";
 
-// Placeholder until Aditya adds health/maxHealth to Player state.
-const PLACEHOLDER_HEALTH = 100;
-const PLACEHOLDER_MAX_HEALTH = 100;
+const EMPTY_INJURIES = [];
 
 export default function PlayerStatusUI({
   phase,
@@ -11,27 +15,38 @@ export default function PlayerStatusUI({
   isCovered = false,
   hasNearbyFire = false,
   holdingExtinguisher = false,
-  health = PLACEHOLDER_HEALTH,
-  maxHealth = PLACEHOLDER_MAX_HEALTH,
+  health,
+  maxHealth,
+  injuries,
 }) {
+  const isPlaceholderHealth = health === undefined;
+  const isPlaceholderInjuries = injuries === undefined;
+
+  const resolvedMax = Math.max(1, maxHealth ?? DEFAULT_MAX_HEALTH);
+  const resolvedHealth = Math.max(
+    0,
+    Math.min(resolvedMax, health ?? DEFAULT_HEALTH)
+  );
+  const resolvedInjuries = Array.isArray(injuries) ? injuries : EMPTY_INJURIES;
+
   const { level, label } = getPlayerStatus({
     phase,
     disasterState,
     isCovered,
     hasNearbyFire,
+    health: resolvedHealth,
+    maxHealth: resolvedMax,
+    injuries: resolvedInjuries,
   });
 
-  const isPlaceholderHealth =
-    health === PLACEHOLDER_HEALTH && maxHealth === PLACEHOLDER_MAX_HEALTH;
-  const safeMax = Math.max(1, maxHealth);
-  const clampedHealth = Math.max(0, Math.min(safeMax, health));
-  const healthPercent = Math.round((clampedHealth / safeMax) * 100);
+  const healthLevel = getHealthLevel(resolvedHealth, resolvedMax);
+  const healthPercent = Math.round((resolvedHealth / resolvedMax) * 100);
 
   return (
     <div
       className={`player-status-hud is-${level}`}
       role="status"
-      aria-label="Player status"
+      aria-label="Player health and status"
     >
       <div className="player-status-header">
         <span className="player-status-title">PLAYER STATUS</span>
@@ -56,23 +71,60 @@ export default function PlayerStatusUI({
             </span>
           )}
         </span>
-        <span className="player-health-value">
-          {clampedHealth}/{safeMax}
+        <span className={`player-health-value is-${healthLevel}`}>
+          {resolvedHealth}/{resolvedMax}
         </span>
       </div>
 
       <div
         className="player-health-track"
         role="progressbar"
-        aria-label="Player health (placeholder)"
+        aria-label={
+          isPlaceholderHealth ? "Player health (placeholder)" : "Player health"
+        }
         aria-valuemin={0}
-        aria-valuemax={safeMax}
-        aria-valuenow={clampedHealth}
+        aria-valuemax={resolvedMax}
+        aria-valuenow={resolvedHealth}
       >
         <span
-          className="player-health-fill"
+          className={`player-health-fill is-${healthLevel}`}
           style={{ width: `${healthPercent}%` }}
         />
+      </div>
+
+      <div className="player-injuries-row">
+        <span className="player-injuries-label">
+          Injuries
+          {isPlaceholderInjuries && (
+            <span
+              className="player-placeholder-tag"
+              title="Placeholder until Aditya wires player injuries[]"
+            >
+              DEMO
+            </span>
+          )}
+        </span>
+        {resolvedInjuries.length === 0 ? (
+          <span className="player-injuries-none">None</span>
+        ) : (
+          <div className="player-injuries-list" role="alert">
+            {resolvedInjuries.map((injury, index) => {
+              const text =
+                typeof injury === "string"
+                  ? injury
+                  : injury?.label || injury?.id || "Injury";
+              const key =
+                typeof injury === "string"
+                  ? `${injury}-${index}`
+                  : injury?.id || index;
+              return (
+                <span key={key} className="player-injury-badge">
+                  {text}
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {scene === "classroom" && (isCovered || holdingExtinguisher) && (
