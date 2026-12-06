@@ -18,6 +18,7 @@ import {
   isOnBridgeDeck,
 } from "../scenes/CoastalDistrict/roads.js";
 import { COASTAL_SPAWN } from "../game/coastalMission.js";
+import { COASTAL_INTERACTABLES } from "../scenes/CoastalDistrict/interactables.js";
 
 const MOVE_SPEED = 7; // metres per second (the district is 800m across)
 const TURN_SPEED = 12; // how quickly the character faces a new direction
@@ -47,11 +48,12 @@ function canStandAt(x, z) {
   return isWalkable(x, z) || isOnBridgeDeck(x, z);
 }
 
-export default function CoastalPlayer({ bodyRef, active = true, onPositionUpdate }) {
+export default function CoastalPlayer({ bodyRef, active = true, onPositionUpdate, onInteract }) {
   const internalRef = useRef(null);
   const playerRef = bodyRef ?? internalRef;
   const keys = useRef({});
   const activeRef = useRef(active);
+  const nearInteractableRef = useRef(null);
 
   useEffect(() => {
     activeRef.current = active;
@@ -60,7 +62,7 @@ export default function CoastalPlayer({ bodyRef, active = true, onPositionUpdate
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (MOVEMENT_CODES.has(event.code)) event.preventDefault();
+      if (MOVEMENT_CODES.has(event.code) || event.code === "KeyF") event.preventDefault();
       keys.current[event.code] = true;
     };
 
@@ -121,6 +123,24 @@ export default function CoastalPlayer({ bodyRef, active = true, onPositionUpdate
 
     // Follow the visible ground: terrain, or the bridge deck over the river.
     player.position.y = groundHeightAt(player.position.x, player.position.z);
+
+    // --- Interaction handling ---
+    // Check for proximity to interactable items
+    const playerPos = player.position;
+    let foundInteractable = null;
+    for (const interactable of COASTAL_INTERACTABLES) {
+      const dx = playerPos.x - interactable.position[0];
+      const dz = playerPos.z - interactable.position[2];
+      const distSq = dx * dx + dz * dz;
+      if (distSq < interactable.range * interactable.range) {
+        foundInteractable = interactable;
+        if (pressed.KeyF) {
+          onInteract?.(interactable);
+        }
+        break;
+      }
+    }
+    nearInteractableRef.current = foundInteractable;
 
     if (onPositionUpdate) {
       onPositionUpdate({
