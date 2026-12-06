@@ -14,6 +14,7 @@ import Roads from "./Roads.jsx";
 import ResidentialArea from "./ResidentialArea.jsx";
 import Beachfront from "./Beachfront.jsx";
 import CityBuildings from "./CityBuildings.jsx";
+import BuildingInteriors from "./BuildingInteriors.jsx";
 import FireHazard from "./FireHazard.jsx";
 import Vegetation from "./Vegetation.jsx";
 import StreetFurniture from "./StreetFurniture.jsx";
@@ -123,6 +124,7 @@ export default function CoastalWorld({
         <Beachfront />
         <ResidentialArea />
         <CityBuildings />
+        <BuildingInteriors />
         <Vegetation />
         <StreetFurniture />
         <BeachDetails />

@@ -901,6 +901,13 @@ export default function App({ onExitWorld }) {
               onPositionUpdate={(pos) =>
                 multiplayerClient.sendMove(pos.x, pos.y, pos.z, pos.rotY)
               }
+              onInteract={(interactable) => {
+                if (DEV_MODE) debugThrottled("coastal", "interact", 2000, "Interaction", {
+                  id: interactable.id,
+                  type: interactable.type,
+                  label: interactable.label,
+                });
+              }}
             />
           </>
         )}
