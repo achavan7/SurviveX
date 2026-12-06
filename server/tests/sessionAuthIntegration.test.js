@@ -100,8 +100,15 @@ test("a verified token binds the session to that player", async () => {
   );
   assert.equal(created.status, 201);
   assert.equal(created.body.data.authenticated, true);
-  assert.equal(created.body.data.userId, account.player.id);
+  assert.equal(created.body.data.userId, undefined, "raw user ids must not be returned");
+  assert.ok(created.body.data.sessionToken);
   assert.notEqual(created.body.data.sessionId, null);
+
+  const stored = await getPrisma().gameSession.findUnique({
+    where: { id: created.body.data.sessionId },
+    select: { userId: true },
+  });
+  assert.equal(stored.userId, account.player.id);
 
   const reused = await startSession(
     { username: username("owner") },
@@ -110,7 +117,7 @@ test("a verified token binds the session to that player", async () => {
   assert.equal(reused.status, 200);
   assert.equal(reused.body.data.reused, true);
   assert.equal(reused.body.data.sessionId, created.body.data.sessionId);
-  assert.equal(reused.body.data.userId, account.player.id);
+  assert.equal(reused.body.data.userId, undefined);
 });
 
 test("a verified token overrides a client-supplied userId", async () => {
@@ -122,8 +129,14 @@ test("a verified token overrides a client-supplied userId", async () => {
     account.token
   );
   assert.equal(created.status, 201);
-  assert.equal(created.body.data.userId, account.player.id);
+  assert.equal(created.body.data.userId, undefined);
   assert.equal(created.body.data.authenticated, true);
+
+  const stored = await getPrisma().gameSession.findUnique({
+    where: { id: created.body.data.sessionId },
+    select: { userId: true },
+  });
+  assert.equal(stored.userId, account.player.id);
 });
 
 test("an unauthenticated userId cannot claim another player's session", async () => {
@@ -147,13 +160,15 @@ test("no token keeps the guest path unchanged", async () => {
   const created = await startSession({ username: username("guest") });
   assert.equal(created.status, 201);
   assert.equal(created.body.data.authenticated, false);
-  assert.ok(created.body.data.userId);
+  assert.equal(created.body.data.userId, undefined);
+  assert.ok(created.body.data.sessionToken);
 
-  const stored = await getPrisma().user.findUnique({
-    where: { id: created.body.data.userId },
+  const session = await getPrisma().gameSession.findUnique({
+    where: { id: created.body.data.sessionId },
+    include: { user: true },
   });
-  assert.equal(stored.username, username("guest"));
-  assert.equal(stored.passwordHash, null);
+  assert.equal(session.user.username, username("guest"));
+  assert.equal(session.user.passwordHash, null);
 });
 
 test("invalid and revoked tokens fall back to guest play", async () => {
@@ -163,6 +178,8 @@ test("invalid and revoked tokens fall back to guest play", async () => {
   );
   assert.equal(invalid.status, 201);
   assert.equal(invalid.body.data.authenticated, false);
+  assert.equal(invalid.body.data.userId, undefined);
+  assert.ok(invalid.body.data.sessionToken);
 
   const account = await createPlayer("revoked");
   const jti = jwt.decode(account.token)?.jti;
@@ -176,4 +193,6 @@ test("invalid and revoked tokens fall back to guest play", async () => {
   );
   assert.equal(afterLogout.status, 201);
   assert.equal(afterLogout.body.data.authenticated, false);
+  assert.equal(afterLogout.body.data.userId, undefined);
+  assert.ok(afterLogout.body.data.sessionToken);
 });

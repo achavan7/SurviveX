@@ -9,7 +9,7 @@ const REQUEST_TIMEOUT_MS = 12000;
 async function request(path, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const { headers, token, ...rest } = options;
+  const { headers, token, sessionToken, legacyOwnerId, ...rest } = options;
 
   try {
     const res = await fetch(`${API_BASE}${path}`, {
@@ -17,6 +17,8 @@ async function request(path, options = {}) {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(sessionToken ? { 'X-Session-Token': sessionToken } : {}),
+        ...(legacyOwnerId ? { 'X-Legacy-Owner-Id': legacyOwnerId } : {}),
         ...(headers || {}),
       },
       signal: controller.signal,
@@ -55,22 +57,25 @@ export async function createSession({ userId, username, missionId, missionCode, 
   });
 }
 
-export async function getSessionProgress(sessionId) {
-  return request(`/sessions/${encodeURIComponent(sessionId)}/progress`);
+export async function getSessionProgress(sessionId, access = {}) {
+  return request(`/sessions/${encodeURIComponent(sessionId)}/progress`, { ...access });
 }
 
 // The server owns progress: it only sends the zone that was discovered and
-// validates/calculates everything else.
-export async function updateSessionProgress(sessionId, zoneId) {
+// validates/calculates everything else. The session token proves ownership
+// without exposing an account id to guest players.
+export async function updateSessionProgress(sessionId, zoneId, access = {}) {
   return request(`/sessions/${encodeURIComponent(sessionId)}/progress`, {
     method: 'PUT',
     body: JSON.stringify({ zoneId }),
+    ...access,
   });
 }
 
-export async function completeSession(sessionId) {
+export async function completeSession(sessionId, access = {}) {
   return request(`/sessions/${encodeURIComponent(sessionId)}/complete`, {
     method: 'POST',
+    ...access,
   });
 }
 
