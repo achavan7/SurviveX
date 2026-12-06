@@ -24,3 +24,12 @@ export function markEnteredWorld() {
     // page view, so the player is never stuck behind the gate.
   }
 }
+
+export function clearEnteredWorld() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(ENTRY_KEY);
+  } catch {
+    // Ignore storage unavailability.
+  }
+}

@@ -151,11 +151,24 @@
   }
 }
 
-@media (max-width: 600px) {
+[data-reduce-motion="true"] .disaster-screen-pulse,
+[data-reduce-motion="true"] .emergency-alert.is-danger {
+  animation: none;
+}
+
+@media (max-width: 1120px) {
   .emergency-alert {
-    top: 88px;
-    width: min(420px, calc(100% - 32px));
-    padding: 13px 16px;
+    top: 84px;
+    width: min(400px, calc(100% - 36px));
+    padding: 14px 18px;
+  }
+}
+
+@media (max-width: 680px) {
+  .emergency-alert {
+    top: 72px;
+    width: calc(100% - 24px);
+    padding: 12px 14px;
   }
 
   .emergency-alert-title {

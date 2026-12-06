@@ -83,11 +83,11 @@
   min-width: 230px;
   max-width: 100%;
   padding: 13px 16px;
-  border: 1px solid #ffffffa8;
+  border: 1px solid rgba(20, 40, 60, 0.16);
   border-radius: 15px;
-  background: #f8fbf2e8;
-  color: #1d3042;
-  box-shadow: 0 12px 32px #243c4d1a;
+  background: rgba(248, 251, 242, 0.94);
+  color: #14283c;
+  box-shadow: 0 12px 32px rgba(20, 40, 60, 0.16);
   backdrop-filter: blur(14px);
 }
 
@@ -170,11 +170,11 @@
   min-width: 195px;
   max-width: calc(100vw - 56px);
   padding: 11px 15px;
-  border: 1px solid #ffffffa8;
+  border: 1px solid rgba(20, 40, 60, 0.16);
   border-radius: 14px;
-  background: #f8fbf2e8;
-  color: #1d3042;
-  box-shadow: 0 12px 32px #243c4d18;
+  background: rgba(248, 251, 242, 0.94);
+  color: #14283c;
+  box-shadow: 0 12px 32px rgba(20, 40, 60, 0.15);
   backdrop-filter: blur(14px);
 }
 
@@ -195,10 +195,10 @@
 }
 
 .smoke-hud-title {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 1.3px;
-  color: #43534d;
+  letter-spacing: 1.1px;
+  color: #26394b;
 }
 
 .smoke-hud-value {
@@ -247,11 +247,11 @@
   min-width: 225px;
   max-width: calc(100vw - 56px);
   padding: 12px 15px;
-  border: 1px solid #ffffffa8;
+  border: 1px solid rgba(20, 40, 60, 0.16);
   border-radius: 14px;
-  background: #f8fbf2e8;
-  color: #1d3042;
-  box-shadow: 0 12px 32px #243c4d18;
+  background: rgba(248, 251, 242, 0.94);
+  color: #14283c;
+  box-shadow: 0 12px 32px rgba(20, 40, 60, 0.15);
   backdrop-filter: blur(14px);
 }
 
@@ -272,10 +272,10 @@
 }
 
 .player-status-title {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 1.3px;
-  color: #43534d;
+  letter-spacing: 1.1px;
+  color: #26394b;
 }
 
 .player-status-pill {
@@ -446,11 +446,11 @@
   min-width: 225px;
   max-width: calc(100vw - 56px);
   padding: 9px 14px;
-  border: 1px solid #ffffffa8;
+  border: 1px solid rgba(20, 40, 60, 0.16);
   border-radius: 999px;
-  background: #f8fbf2e8;
-  color: #1d3042;
-  box-shadow: 0 10px 26px #243c4d14;
+  background: rgba(248, 251, 242, 0.94);
+  color: #14283c;
+  box-shadow: 0 10px 26px rgba(20, 40, 60, 0.14);
   backdrop-filter: blur(14px);
 }
 
@@ -468,10 +468,10 @@
 }
 
 .mp-status-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 1px;
-  color: #43534d;
+  letter-spacing: 0.9px;
+  color: #26394b;
 }
 
 .mp-status-hud.is-connected .mp-status-label {
@@ -495,10 +495,10 @@
   gap: 8px;
   max-width: 100%;
   padding: 8px;
-  border: 1px solid #ffffffa8;
+  border: 1px solid rgba(20, 40, 60, 0.16);
   border-radius: 15px;
-  background: #f8fbf2e8;
-  box-shadow: 0 10px 28px #243c4d18;
+  background: rgba(248, 251, 242, 0.94);
+  box-shadow: 0 10px 28px rgba(20, 40, 60, 0.16);
   backdrop-filter: blur(14px);
 }
 
@@ -555,24 +555,67 @@
   color: #176e50;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 1024px) {
   .hud-slot-top-left {
-    top: 95px;
-    left: 16px;
+    top: 102px;
+    left: 18px;
   }
 
   .hud-slot-top-left .mission-card {
-    width: min(310px, calc(100vw - 32px));
+    width: min(275px, calc(100vw - 36px));
   }
 
   .hud-slot-top-right {
-    top: 62px;
-    right: 16px;
+    top: 82px;
+    right: 18px;
+  }
+
+  .smoke-hud,
+  .player-status-hud,
+  .mp-status-hud {
+    min-width: 185px;
+  }
+
+  .hud-slot-bottom-left {
+    left: 18px;
+    bottom: 18px;
+  }
+
+  .hud-slot-bottom-center {
+    bottom: 18px;
+  }
+}
+
+@media (max-height: 760px) {
+  .hud-slot-bottom-left {
+    gap: 8px;
+  }
+
+  .hud-slot-bottom-left .controls-card {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 680px) {
+  .hud-slot-top-left {
+    top: 96px;
+    left: 12px;
+  }
+
+  .hud-slot-top-left .mission-card {
+    width: min(230px, 56vw);
+  }
+
+  .hud-slot-top-right {
+    top: 96px;
+    right: 12px;
+    max-width: 39vw;
   }
 
   .smoke-hud {
-    min-width: 155px;
-    padding: 8px 11px;
+    min-width: 0;
+    width: 100%;
+    padding: 8px 10px;
   }
 
   .smoke-hud-value {
@@ -580,18 +623,20 @@
   }
 
   .player-status-hud {
-    min-width: 175px;
-    padding: 9px 11px;
+    min-width: 0;
+    width: 100%;
+    padding: 8px 10px;
   }
 
   .player-status-pill {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .mp-status-hud {
-    min-width: 175px;
-    padding: 7px 11px;
-    gap: 8px;
+    min-width: 0;
+    width: 100%;
+    padding: 7px 10px;
+    gap: 6px;
   }
 
   .mp-status-count {
@@ -604,41 +649,36 @@
   }
 
   .inventory-slot {
-    min-width: 72px;
+    min-width: 68px;
     padding: 6px 8px;
   }
 
   .inventory-slot-name {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .hud-slot-bottom-left {
-    left: 16px;
-    bottom: 16px;
+    left: 12px;
+    bottom: 62px;
+    max-width: calc(100vw - 24px);
   }
 
   .hud-slot-bottom-center {
-    bottom: 112px;
-    max-width: calc(100% - 32px);
-  }
-
-  .hud-slot-bottom-left .controls-card {
-    max-width: calc(100vw - 175px);
-    padding: 12px 13px;
-  }
-
-  .hud-slot-bottom-left .controls-card .key-row {
-    flex-wrap: wrap;
+    left: 12px;
+    bottom: 12px;
+    transform: none;
+    max-width: calc(100vw - 170px);
+    align-items: flex-start;
   }
 
   .hud-overlay .disaster-banner {
-    top: 88px;
-    width: min(420px, calc(100% - 32px));
-    padding: 14px 18px;
+    top: 72px;
+    width: calc(100vw - 24px);
+    padding: 13px 15px;
   }
 
   .hud-overlay .disaster-banner strong {
-    font-size: 19px;
+    font-size: 18px;
   }
 
   .hud-overlay .disaster-banner p {

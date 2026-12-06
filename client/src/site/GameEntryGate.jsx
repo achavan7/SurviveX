@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom';
 import App from '../App.jsx';
 import LearningPanel from '../components/LearningPanel.jsx';
 import { readSession } from './services/authStorage.js';
-import { hasEnteredWorld, markEnteredWorld } from './services/entryStorage.js';
+import {
+  clearEnteredWorld,
+  hasEnteredWorld,
+  markEnteredWorld,
+} from './services/entryStorage.js';
 
 // The game stays mounted at `/`, but nothing inside App.jsx runs until the
 // player chooses to enter. Signed-in players skip the gate because they have
@@ -20,7 +24,12 @@ export default function GameEntryGate() {
     setEntered(true);
   }
 
-  if (entered) return <App />;
+  function exitWorld() {
+    clearEnteredWorld();
+    setEntered(false);
+  }
+
+  if (entered) return <App onExitWorld={exitWorld} />;
 
   return (
     <div
