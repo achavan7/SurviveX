@@ -13,6 +13,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { getMeshHeight } from "../scenes/CoastalDistrict/terrain.js";
 import { isWalkable } from "../scenes/CoastalDistrict/coastalBounds.js";
+import { resolveObstacle } from "../game/collision.js";
+import { getCoastalObstacles } from "../scenes/CoastalDistrict/coastalObstacles.js";
 import {
   getBridgeDeckHeight,
   isOnBridgeDeck,
@@ -105,14 +107,39 @@ export default function CoastalPlayer({ bodyRef, active = true, onPositionUpdate
       const nextX = player.position.x + movementVector.x * step;
       const nextZ = player.position.z + movementVector.z * step;
 
-      // Move if the whole step is standable; otherwise slide along whichever
+      const obstacles = getCoastalObstacles();
+      const onBridge = isOnBridgeDeck(nextX, nextZ);
+
+      // Check if the new position is standable AND not blocked by obstacles.
+      // On bridge decks, skip building collision (the deck is elevated).
+      const canMoveTo = (x, z) => {
+        if (!canStandAt(x, z)) return false;
+        if (onBridge || isOnBridgeDeck(x, z)) return true;
+        const pos = { x, z };
+        for (const obstacle of obstacles) {
+          resolveObstacle(pos, 0.45, obstacle);
+        }
+        return Math.hypot(pos.x - x, pos.z - z) < 0.01;
+      };
+
+      // Move if the whole step is valid; otherwise slide along whichever
       // axis is still valid so the shoreline does not feel like glue.
-      if (canStandAt(nextX, nextZ)) {
+      if (canMoveTo(nextX, nextZ)) {
         player.position.x = nextX;
         player.position.z = nextZ;
       } else {
-        if (canStandAt(nextX, player.position.z)) player.position.x = nextX;
-        if (canStandAt(player.position.x, nextZ)) player.position.z = nextZ;
+        if (canMoveTo(nextX, player.position.z)) player.position.x = nextX;
+        if (canMoveTo(player.position.x, nextZ)) player.position.z = nextZ;
+      }
+
+      // Resolve any remaining obstacle overlaps (push player out).
+      const pos = { x: player.position.x, z: player.position.z };
+      if (!isOnBridgeDeck(pos.x, pos.z)) {
+        for (const obstacle of obstacles) {
+          resolveObstacle(pos, 0.45, obstacle);
+        }
+        player.position.x = pos.x;
+        player.position.z = pos.z;
       }
 
       const targetAngle = Math.atan2(-movementVector.x, -movementVector.z);
