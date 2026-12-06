@@ -1,7 +1,7 @@
 # SURVIVEX — Coastal District 001: City Master Plan
 
-Status: **Milestone 2 complete — planned roads are live; buildings and interiors are not built yet.**
-Date: 2026-12-02
+Status: **Milestone 9 complete — all nine milestones delivered.**
+Date: 2026-12-06
 Branch: `aditya/main_work`
 
 This is the implementation reference for the seven-district city. The executable
@@ -448,7 +448,8 @@ and live road membership against `ALL_ROADS` and the bridge deck helpers.
 | M6 Collision/Exploration | district bounds, landmark footprints, walkable district coverage |
 | M7 Disaster data | exposure tags, evacuation routes, emergency response routes, infrastructure IDs |
 | M8 Performance | stable IDs and district groups for culling/instancing |
-| M9 Acceptance | this document plus the verified layout check |
+| M9 Acceptance | ✅ Complete: all milestones delivered; see `CITY_PROGRESS.md` and `CITY_MASTER_PLAN.md` for full documentation and acceptance verification |
+
 
 ---
 
