@@ -28,7 +28,7 @@ cd client
 node check-city-layout.mjs
 ```
 
-Current result: **199 checks passed**.
+Current result: **608 checks passed**.
 
 ---
 
@@ -52,7 +52,8 @@ Inherited from `terrain.js`:
 | Coastline | `z = -300` |
 | Dry beach | `z = -300..-250` |
 | Town centre | `(0, 0)` |
-| Evacuation shelter | `(-290, 290)` |
+| Evacuation shelter pad | `(-290, 290)` |
+| Evacuation shelter building | `(-290, 300)` |
 | Harbour centre | `(285, -250)` |
 | Hill centre | `(-280, 250)` |
 
@@ -99,7 +100,8 @@ Total rectangle area: **330,200 m²**, excluding the river corridor.
   station, response centre and emergency parking. The district must stay
   reachable during disasters.
 - **D06 Hills & Evacuation** — elevated forest, viewpoints, communication tower,
-  hill houses and the existing evacuation shelter at `(-290, 290)`.
+  hill houses and the evacuation shelter at `(-290, 300)`, beside the route pad
+  at `(-290, 290)`.
 - **D07 River & Infrastructure** — river channel, banks, two existing bridges,
   pumping station, drainage outfall, substation, riverfront parks and paths.
 
@@ -148,9 +150,10 @@ table above and in `cityLayout.js`.
 ## 3. Landmarks
 
 `status: "existing"` means the feature or anchor already exists in the code and
-scene. The evacuation shelter is currently a coordinate/config anchor; its
-building model is still planned. `status: "planned"` is a placement decision for
-later milestones; footprints and models are not built yet.
+scene. `status: "planned"` is a placement decision whose model is built in
+Milestone 3. Every landmark's footprint, style and render type live in
+`buildingCatalog.js`, while its anchor coordinate continues to live in
+`cityLayout.js`.
 
 ### 3.1 Existing anchors
 
@@ -162,20 +165,24 @@ later milestones; footprints and models are not built yet.
 | `harbour-quay` | Fishing Harbour Quay | D04 | `(250.3, -221.4)` | `HARBOUR_QUAY` |
 | `harbour-basin` | Harbour Basin | D04 | `(285, -250)` | `HARBOR.CENTER` |
 | `residential-streets` | Residential Streets | D02 | `(-30, 200)` | existing residential area |
-| `evacuation-shelter` | Hill Evacuation Shelter | D06 | `(-290, 290)` | `EVACUATION_SHELTER.LOCATION` |
+| `evacuation-shelter` | Hill Evacuation Shelter | D06 | `(-290, 300)` | `EVACUATION_SHELTER.LOCATION` + 10 m north |
 | `hill-centre` | Hill Summit | D06 | `(-280, 250)` | `HILLS.CENTER` |
 | `highway-bridge` | Highway River Bridge | D07 | `(191.7, -180)` | midpoint of `BRIDGES[0]` |
 | `market-bridge` | Market River Bridge | D07 | `(196.9, 0)` | midpoint of `BRIDGES[1]` |
+
+The evacuation route still ends at the original `(-290, 290)` shelter pad. The
+shelter building is offset 10 m north so its `20 m x 14 m` footprint does not
+cover the route endpoint.
 
 ### 3.2 D01 Beachfront — planned
 
 | ID | Landmark | Kind | Position |
 |---|---|---|---|
-| `lifeguard-west` | Lifeguard Tower West | lifeguard tower | `(-260, -268)` |
-| `lifeguard-east` | Lifeguard Tower East | lifeguard tower | `(-40, -268)` |
+| `lifeguard-west` | Lifeguard Tower West | lifeguard tower | `(-260, -264)` |
+| `lifeguard-east` | Lifeguard Tower East | lifeguard tower | `(-40, -264)` |
 | `beach-restaurant` | Beach Restaurant | restaurant | `(-190, -235)` |
 | `beach-cafe` | Beach Café | café | `(60, -232)` |
-| `beach-parking` | Beach Parking | parking | `(-300, -210)` |
+| `beach-parking` | Beach Parking | parking | `(-300, -214)` |
 
 ### 3.3 D02 Residential Area — planned
 
@@ -189,23 +196,23 @@ later milestones; footprints and models are not built yet.
 
 | ID | Landmark | Kind | Position |
 |---|---|---|---|
-| `market-hall` | Main Market Hall | market | `(-45, 20)` |
+| `market-hall` | Main Market Hall | market | `(-40, 20)` |
 | `grocery` | Grocery Store | shop | `(40, 40)` |
 | `pharmacy` | Pharmacy | pharmacy | `(60, -40)` |
-| `bank-atm` | Bank & ATM | bank | `(-60, -60)` |
-| `commercial-cafe` | Town Café | café | `(30, 70)` |
+| `bank-atm` | Bank & ATM | bank | `(-42, -70)` |
+| `commercial-cafe` | Town Café | café | `(30, 52)` |
 | `bus-stop` | Town Bus Stop | bus stop | `(10, -150)` |
-| `commercial-parking` | Market Parking | parking | `(60, -120)` |
-| `office-block` | Office Block | office | `(120, 30)` |
+| `commercial-parking` | Market Parking | parking | `(40, -95)` |
+| `office-block` | Office Block | office | `(100, 20)` |
 
 ### 3.5 D04 Fishing Harbour — planned
 
 | ID | Landmark | Kind | Position |
 |---|---|---|---|
-| `harbour-office` | Harbour Office | office | `(265, -190)` |
+| `harbour-office` | Harbour Office | office | `(273, -196)` |
 | `warehouse-a` | Fish Warehouse A | warehouse | `(300, -150)` |
 | `warehouse-b` | Fish Warehouse B | warehouse | `(320, -180)` |
-| `lighthouse` | Harbour Lighthouse | lighthouse | `(345, -270)` |
+| `lighthouse` | Harbour Lighthouse | lighthouse | `(338, -238)` |
 | `container-yard` | Container Yard | storage | `(310, -120)` |
 | `harbour-crane` | Harbour Crane | crane | `(270, -205)` |
 
@@ -213,12 +220,12 @@ later milestones; footprints and models are not built yet.
 
 | ID | Landmark | Kind | Position |
 |---|---|---|---|
-| `hospital` | District Hospital | hospital | `(-280, -60)` |
-| `ambulance-bay` | Ambulance Bay | ambulance bay | `(-255, -55)` |
-| `fire-station` | Fire Station | fire station | `(-310, -20)` |
+| `hospital` | District Hospital | hospital | `(-292, -74)` |
+| `ambulance-bay` | Ambulance Bay | ambulance bay | `(-272, -82)` |
+| `fire-station` | Fire Station | fire station | `(-324, -10)` |
 | `police-station` | Police Station | police station | `(-215, -90)` |
 | `response-centre` | Emergency Response Centre | response centre | `(-275, 40)` |
-| `emergency-parking` | Emergency Parking | parking | `(-245, -110)` |
+| `emergency-parking` | Emergency Parking | parking | `(-228, -118)` |
 
 ### 3.7 D06 Hills & Evacuation — planned
 
@@ -226,22 +233,87 @@ later milestones; footprints and models are not built yet.
 |---|---|---|---|
 | `communication-tower` | Communication Tower | tower | `(-250, 330)` |
 | `viewpoint-west` | West Viewpoint | viewpoint | `(-320, 180)` |
-| `viewpoint-east` | East Viewpoint | viewpoint | `(-200, 220)` |
-| `hillside-house-a` | Hillside House A | house | `(-180, 195)` |
-| `hillside-house-b` | Hillside House B | house | `(-235, 220)` |
+| `viewpoint-east` | East Viewpoint | viewpoint | `(-194, 220)` |
+| `hillside-house-a` | Hillside House A | house | `(-180, 187)` |
+| `hillside-house-b` | Hillside House B | house | `(-243, 216)` |
 
 ### 3.8 D07 River & Infrastructure — planned
 
 | ID | Landmark | Kind | Position |
 |---|---|---|---|
-| `pumping-station` | Water Pumping Station | pumping station | `(145, 80)` |
-| `drainage-outfall` | Drainage Outfall | drainage | `(180, -120)` |
+| `pumping-station` | Water Pumping Station | pumping station | `(168, 78)` |
+| `drainage-outfall` | Drainage Outfall | drainage | `(174, -120)` |
 | `electrical-substation` | Electrical Substation | substation | `(230, 60)` |
-| `river-park-west` | West Riverfront Park | park | `(135, 120)` |
-| `river-park-east` | East Riverfront Park | park | `(235, -40)` |
+| `river-park-west` | West Riverfront Park | park | `(157, 122)` |
+| `river-park-east` | East Riverfront Park | park | `(220, -38)` |
 
 All 38 planned landmarks are verified to sit inside their declared district and
-on land/low hill (positive terrain height, below 100 m).
+on land/low hill (positive terrain height, below 100 m). Milestone 3 nudged
+anchors whose original footprints overlapped a live road, the river corridor or
+another structure; the corrected positions above are the authoritative ones.
+
+### 3.9 Milestone 3 building catalogue and renderer
+
+`buildingCatalog.js` is the single bridge between the authoritative anchors in
+`cityLayout.js` and the architecture the scene renders. It contains **39
+structures**: the 38 planned landmarks plus the existing evacuation-shelter
+anchor. Nothing duplicates an anchor coordinate; each entry reads its position
+from `LANDMARKS`.
+
+Each structure declares:
+
+- a stable `id` and `districtId`;
+- a rotated `footprint` (width, depth), floor count and building height;
+- a `style` key from `BuildingTypes.js` and a roof family;
+- a `family` for enclosed buildings or a `siteType` for open sites;
+- `structuralParts` for the Milestone 7 damage system;
+- `render`, which selects a renderer in `CityBuildings.jsx`.
+
+The catalogue defines:
+
+| Concept | Count | Notes |
+|---|---|---|
+| Structures | 39 | 38 planned + existing shelter |
+| Enclosed buildings | 23 | rendered by `Building.jsx` |
+| Open sites / special structures | 16 | 7 open sites + 9 special structures (parking, parks, yard, outfall, crane, tower, lighthouse, etc.) |
+| Building families | 13 | `house`, `apartment`, `shop`, `hospitality`, `office`, `market`, `hospital`, `emergency`, `warehouse`, `industrial`, `lighthouse`, `communications`, `shelter` |
+| Render types | 13 | `building` plus 12 purpose-built landmark renderers |
+| Site types | 4 | `parking`, `park`, `containerYard`, `outfall` |
+| Structural part names | 30 | shared vocabulary for damage and interaction |
+| Architectural styles | 11 | palettes in `BuildingTypes.js` |
+
+Renderer architecture:
+
+- `Building.jsx` is the only modular enclosed-building factory. It builds a
+  terrain-matched foundation, walls, windows, doors, shopfronts, awnings,
+  entrance canopies, balconies, signage, market bays, loading/apparatus bays and
+  hip/flat/gable/sawtooth roofs.
+- `buildingGeometry.js` holds the shared material cache, the terrain profile
+  sampler and the foundation helpers. Keeping it out of `Building.jsx` means the
+  component file only exports React components, which preserves Vite fast
+  refresh; the headless layout checks can import the helpers too.
+- `CityBuildings.jsx` renders the catalogue. It reuses `Building.jsx` for
+  enclosed buildings and adds purpose-built renderers for the lighthouse,
+  lifeguard towers, bus stop, water point, viewpoints, ambulance bay, parking,
+  parks, container yard, outfall, harbour crane and communications tower.
+- `CoastalWorld.jsx` mounts `<CityBuildings />` after the existing
+  beachfront/residential scene, so no existing scene content is replaced.
+
+Every building group's origin is the highest sampled ground point under its
+footprint. The foundation reaches down to the lowest sampled point, so hillside
+structures get a retaining plinth instead of floating at one corner. All
+materials come from a shared cache keyed by colour and finish.
+
+Footprint placement rules enforced by the layout check:
+
+- 1 m padded, rotated footprint samples must avoid every live road and bridge
+  deck;
+- they must avoid water/impassable ground;
+- they must stay inside the declaring district;
+- terrain under the footprint must be above sea level and below 100 m;
+- catalog footprints must not overlap each other with 1 m clearance;
+- the shelter building must sit within 15 m of the evacuation route endpoint
+  without covering it.
 
 ---
 
@@ -370,7 +442,7 @@ and live road membership against `ALL_ROADS` and the bridge deck helpers.
 | Milestone | What this plan supplies |
 |---|---|
 | M2 Roads/Infrastructure | ✅ Completed: 10 planned surfaces live in `ALL_ROADS`, 2 existing bridge crossings, 12 new junction markers, route connectors verified |
-| M3 Buildings | 38 landmark placements, districts, building kinds, exposure tags |
+| M3 Buildings | ✅ Completed: 39 catalogued structures, 23 enclosed buildings, 16 purpose-built sites/structures, footprint-safe anchors, terrain-matched foundations |
 | M4 Environment | riverfront parks, viewpoints, trails, beach/harbour detail locations |
 | M5 Interiors/Interactions | hospital, fire station, police station, shops, market, shelter IDs |
 | M6 Collision/Exploration | district bounds, landmark footprints, walkable district coverage |
@@ -398,7 +470,13 @@ and live road membership against `ALL_ROADS` and the bridge deck helpers.
    stay on walkable road/bridge;
 8. all emergency response routes start/end in the correct districts and stay on
    a walkable road or bridge deck;
-9. landmark, planned-road and route IDs are unique.
+9. landmark, planned-road and route IDs are unique;
+10. the building catalogue covers all 38 planned landmarks plus the shelter, has
+    unique IDs, uses 13 families, 13 render types, 13 used render types, 4 site
+    types, known styles and supported structural parts;
+11. every catalog footprint clears live roads, water and its district boundary;
+12. catalog footprints do not overlap each other, and the shelter building sits
+    beside the evacuation route endpoint without covering it.
 
 `client/check-phase2.mjs` additionally validates the live geometry: terrain
 smoothness, road/water clearance, bridge crossings, the 10-road planned set,
@@ -417,23 +495,29 @@ node check-city-layout.mjs
 Expected final line:
 
 ```text
-CITY LAYOUT OK — 199 checks passed
+CITY LAYOUT OK — 608 checks passed
 ```
 
 ---
 
 ## 9. Current boundaries and non-goals
 
-Milestone 2 makes the **road network** real; the city still has no new buildings,
-props or interiors.
+Milestone 3 makes the **city buildings** real; the city still has no interiors,
+interactions, damage states or new gameplay props.
 
 - The 10 planned road/pedestrian surfaces are rendered through `Roads.jsx`.
-- No new building, tree, prop or interior is rendered yet.
-- Building footprints, doors, interiors and collision boxes are Milestone 3–6.
+- 39 structures are catalogued and rendered through `CityBuildings.jsx`;
+  23 are enclosed buildings built by `Building.jsx`.
+- Interiors, door interactions, loot/medical pickups and collision volumes for
+  buildings are Milestones 5–6.
+- Damage states and disaster behaviour are Milestone 7; the structural-part
+  vocabulary exists now so those states can target named parts later.
 - The plan does not claim full land coverage: the districts intentionally leave
   small gaps for service roads, the river corridor and connector streets.
 - `roads.js` is authoritative for road geometry. `cityLayout.js` imports those
-  constants and holds district, landmark and route metadata. Do not scatter
-  duplicate road, district or landmark coordinates into scene components.
+  constants and holds district, landmark and route metadata. `buildingCatalog.js`
+  holds footprint and architecture data around those anchors. Do not scatter
+  duplicate road, district, landmark or building coordinates into scene
+  components.
 - `terrain.js`, `roads.js` and `coastalBounds.js` remain authoritative. Extend
   them in later milestones; do not replace them.

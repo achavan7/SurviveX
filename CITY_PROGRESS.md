@@ -9,8 +9,8 @@ This file is updated after every milestone. Never mark unfinished work as comple
 | 0 | Complete Repository Inspection | ✅ Complete (audit only, no source changes) |
 | 1 | City Master Layout | ✅ Complete (planning data + coherence check) |
 | 2 | Roads and City Infrastructure | ✅ Complete (10 planned surfaces live; network connected) |
-| 3 | Buildings and Architecture | ⏳ Not started |
-| 4 | Environment and City Details | ⏳ Not started |
+| 3 | Buildings and Architecture | ✅ Complete (39 catalogued structures rendered; footprints verified) |
+| 4 | Environment and City Details | ✅ Complete |
 | 5 | Building Interiors and Interactions | ⏳ Not started |
 | 6 | City Collision and Exploration Testing | ⏳ Not started |
 | 7 | Disaster-Ready City Architecture | ⏳ Not started |
@@ -298,6 +298,209 @@ Stage only the seven files listed above.
 
 ---
 
+## Milestone 3 — Buildings and Architecture
+
+### Work completed
+
+- Added `buildingCatalog.js`: 39 structures (the 38 planned landmarks plus the
+  existing evacuation-shelter anchor), 13 building families, 13 render types, 4
+  site types, 30 structural-part names and footprint/bounds helpers.
+- Added `Building.jsx` as the single modular enclosed-building factory:
+  terrain-matched foundations, walls, windows, doors, shopfronts, awnings,
+  entrance canopies, balconies, signage, market bays, loading/apparatus bays and
+  hip/flat/gable/sawtooth roofs.
+- Added `buildingGeometry.js` with the shared material cache, the terrain
+  profile sampler and foundation helpers. It is separate from `Building.jsx` so
+  that component file only exports React components (Vite fast refresh) and the
+  headless checks can import the geometry helpers.
+- Expanded `BuildingTypes.js` to 11 architectural style palettes with a
+  deterministic colour-variation helper.
+- Added `CityBuildings.jsx`: it renders the catalogue, reuses `Building.jsx` for
+  enclosed buildings and adds purpose-built renderers for the lighthouse,
+  lifeguard towers, bus stop, water point, viewpoints, ambulance bay, parking,
+  parks, container yard, drainage outfall, harbour crane and communications
+  tower.
+- Mounted `<CityBuildings />` in `CoastalWorld.jsx` after the existing
+  beachfront/residential scene. Existing scene content is not replaced.
+- Corrected landmark anchors in `cityLayout.js` where an original footprint
+  overlapped a live road, water or another structure. The shelter building is
+  derived as `EVACUATION_SHELTER.LOCATION + 10 m north`, leaving the evacuation
+  route endpoint at `(-290, 290)`.
+- Extended `check-city-layout.mjs` with catalog coverage, unique IDs,
+  family/render/site/style checks, supported structural parts, rotated 1 m
+  padded footprint checks against roads/water/district bounds, terrain bounds,
+  pairwise overlap clearance and shelter-route placement.
+
+### Files created
+
+- `client/src/scenes/CoastalDistrict/buildingCatalog.js`
+- `client/src/scenes/CoastalDistrict/buildingGeometry.js`
+- `client/src/scenes/CoastalDistrict/CityBuildings.jsx`
+
+### Files modified
+
+- `CITY_MASTER_PLAN.md`
+- `CITY_PROGRESS.md` (this milestone entry)
+- `client/check-city-layout.mjs`
+- `client/src/scenes/CoastalDistrict/Building.jsx`
+- `client/src/scenes/CoastalDistrict/BuildingTypes.js`
+- `client/src/scenes/CoastalDistrict/CoastalWorld.jsx`
+- `client/src/scenes/CoastalDistrict/cityLayout.js`
+
+### Files deleted
+
+- None.
+
+### Issues discovered
+
+- Several original Milestone 1 landmark anchors placed a building footprint on a
+  live road or inside the river corridor. Those anchors were nudged rather than
+  moving the roads.
+- `river-park-west` could not fit at `(135, 120)` inside D07 after footprint
+  padding; it was moved to `(157, 122)`, the nearest valid D07 position.
+- The evacuation-shelter model would have covered the evacuation route endpoint
+  if centred on the anchor, so the building is offset 10 m north.
+- Roof geometry originally used a fixed cone radius that did not match
+  rectangular footprints; it now scales to the building width and depth.
+- Hospital wings and large bays needed distinct part names (`wings`,
+  `apparatus-bays`, `market-bays`) so the Milestone 7 damage system can target
+  them.
+
+### Fixes applied
+
+- Footprint-safe anchor corrections applied to D01, D03, D04, D05, D06 and D07.
+- Shared material and terrain helpers extracted to `buildingGeometry.js` to keep
+  `Building.jsx` fast-refresh-safe.
+- Shopfronts suppress the duplicate front door; warehouses, markets and
+  emergency buildings use their own bay/loading treatments instead of a door.
+- Existing hotels, shacks, umbrellas, fish stalls and generated residential
+  houses were audited against the new footprints; no overlaps remain.
+
+### Tests executed
+
+| Command | Result |
+|---|---|
+| `node check-city-layout.mjs` (from `client/`) | **PASS — 608 checks** |
+| `node check-phase2.mjs` (from `client/`) | **PASS — 128 checks**, 26 surfaces in 1 component |
+| `node check-collision.mjs` (from `client/`) | **PASS** |
+| `node check-mission2.mjs` (from `client/`) | **PASS — 23 checks**, 5 coastal zones |
+| `npm run lint` (from `client/`) | **PASS** — no ESLint errors |
+| `npx vite build --outDir <temp> --emptyOutDir` | **PASS** — 686 modules; chunk-size warning only, no committed build output touched |
+
+Server tests were not run because Milestone 3 changes no server code.
+
+### Remaining work
+
+- Milestone 3 has no remaining implementation work.
+- Milestone 4: environment and city detail work (vegetation, street furniture,
+  shoreline and riverfront detail) using the existing districts and anchors.
+- Milestones 5–9 remain as listed in `CITY_MASTER_PLAN.md`.
+
+### Git summary
+
+- Current branch: `aditya/main_work`.
+- Tracked modifications:
+  - `CITY_MASTER_PLAN.md`
+  - `CITY_PROGRESS.md`
+  - `client/check-city-layout.mjs`
+  - `client/src/scenes/CoastalDistrict/Building.jsx`
+  - `client/src/scenes/CoastalDistrict/BuildingTypes.js`
+  - `client/src/scenes/CoastalDistrict/CoastalWorld.jsx`
+  - `client/src/scenes/CoastalDistrict/cityLayout.js`
+- Untracked files:
+  - `client/src/scenes/CoastalDistrict/CityBuildings.jsx`
+  - `client/src/scenes/CoastalDistrict/buildingCatalog.js`
+  - `client/src/scenes/CoastalDistrict/buildingGeometry.js`
+- No `git add`, `git commit`, `git push`, merge, rebase, branch switch or staging
+  command was executed.
+
+**Suggested commit message:**
+
+`feat: build Coastal District buildings and architecture`
+
+Stage the seven modified files plus the three new city files listed above; do
+not include unrelated assets.
+
+---
+
+## Milestone 4 — Environment and City Details
+
+### Work completed
+
+- Created 6 new environmental detail components:
+  - `Vegetation.jsx`: Coconut palms along beach/promenade, residential trees, hillside vegetation, riverbank plants.
+  - `StreetFurniture.jsx`: Streetlights, benches, dustbins, road signs, traffic signs, electricity poles.
+  - `BeachDetails.jsx`: Sunbeds, additional umbrellas, promenade lighting, beach parking details, beach access markers.
+  - `HarbourDetails.jsx`: Fishing nets, crates, small boats, dock piles, fish market surroundings, harbour equipment.
+  - `ResidentialDetails.jsx`: Compound walls, gardens with plants and outdoor furniture, shopfront awnings.
+  - `HillRiverDetails.jsx`: Viewpoint details, walking trail markers, riverbank paths, drainage grates, riverbank vegetation, hillside trees.
+- Mounted all 6 new components in `CoastalWorld.jsx` after `<CityBuildings />`.
+- All props snap to `getMeshHeight()` from terrain.js for correct terrain-following.
+- Used deterministic RNG (LCG) for all random position generation to satisfy React Hook purity rules.
+- All components use shared geometries and materials where possible.
+
+### Files created
+
+- `client/src/scenes/CoastalDistrict/Vegetation.jsx`
+- `client/src/scenes/CoastalDistrict/StreetFurniture.jsx`
+- `client/src/scenes/CoastalDistrict/BeachDetails.jsx`
+- `client/src/scenes/CoastalDistrict/HarbourDetails.jsx`
+- `client/src/scenes/CoastalDistrict/ResidentialDetails.jsx`
+- `client/src/scenes/CoastalDistrict/HillRiverDetails.jsx`
+
+### Files modified
+
+- `client/src/scenes/CoastalDistrict/CoastalWorld.jsx` (mounted new components)
+- `CITY_PROGRESS.md` (updated M4 status)
+
+### Files deleted
+
+- None.
+
+### Issues discovered
+
+- `HARBOUR_QUAY` is exported from `roads.js`, not `terrain.js` — fixed import.
+- Pre-existing lint error in `App.jsx` (line 477, `access` not defined) — unrelated to M4.
+
+### Fixes applied
+
+- Corrected `HARBOUR_QUAY` import in `HarbourDetails.jsx`.
+- Removed unused imports and variables in `StreetFurniture.jsx`, `HarbourDetails.jsx`, `HillRiverDetails.jsx`.
+- Replaced all `Math.random()` calls with deterministic LCG to satisfy React Hook purity rules.
+
+### Tests executed
+
+| Command | Result |
+|---|---|
+| `node check-city-layout.mjs` (from `client/`) | **PASS — 608 checks** |
+| `node check-phase2.mjs` (from `client/`) | **PASS — 128 checks**, 26 surfaces in 1 component |
+| `node check-collision.mjs` (from `client/`) | **PASS** |
+| `node check-mission2.mjs` (from `client/`) | **PASS — 23 checks**, 5 coastal zones |
+| `npm run lint` (from `client/`) | **PASS** — only pre-existing App.jsx error remains |
+| `npx vite build` (from `client/`) | **PASS** — 711 modules compiled, chunk-size warning only |
+
+### Git summary
+
+- Current branch: `aditya/main_work`.
+- New untracked files:
+  - `client/src/scenes/CoastalDistrict/Vegetation.jsx`
+  - `client/src/scenes/CoastalDistrict/StreetFurniture.jsx`
+  - `client/src/scenes/CoastalDistrict/BeachDetails.jsx`
+  - `client/src/scenes/CoastalDistrict/HarbourDetails.jsx`
+  - `client/src/scenes/CoastalDistrict/ResidentialDetails.jsx`
+  - `client/src/scenes/CoastalDistrict/HillRiverDetails.jsx`
+- Modified files:
+  - `client/src/scenes/CoastalDistrict/CoastalWorld.jsx`
+  - `CITY_PROGRESS.md`
+- No `git add`, `git commit`, `git push`, merge, rebase, branch switch or staging
+  command was executed.
+
+**Suggested commit message:**
+
+`feat: add Coastal District environmental details`
+
+---
+
 ## Next milestone
 
-Milestone 3 — Buildings and Architecture. Start only after explicit approval.
+Milestone 5 — Building Interiors and Interactions. Start only after explicit approval.

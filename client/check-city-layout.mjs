@@ -30,6 +30,18 @@ import {
 } from "./src/scenes/CoastalDistrict/roads.js";
 import { isWalkable } from "./src/scenes/CoastalDistrict/coastalBounds.js";
 import { getTerrainHeight } from "./src/scenes/CoastalDistrict/terrain.js";
+import {
+  BUILDING_FAMILIES,
+  BUILDING_RENDER_TYPES,
+  CATALOG_LANDMARKS,
+  CITY_BUILDINGS,
+  PLANNED_LANDMARKS,
+  SITE_TYPES,
+  SUPPORTED_STRUCTURAL_PARTS,
+  getBuildingById,
+  getBuildingCounts,
+} from "./src/scenes/CoastalDistrict/buildingCatalog.js";
+import { BUILDING_STYLES } from "./src/scenes/CoastalDistrict/BuildingTypes.js";
 
 let checks = 0;
 function ok(name, cond) {
@@ -61,6 +73,37 @@ function samplePolyline(points, step = 8) {
     }
   }
   return samples;
+}
+
+// Sample the padded, rotated footprint of a catalog structure. One metre of
+// padding keeps the visible walls out of the road shoulder and river bank.
+function sampleFootprint(building, padding = 1, step = 1) {
+  const [width, depth] = building.footprint;
+  const paddedWidth = width + padding * 2;
+  const paddedDepth = depth + padding * 2;
+  const c = Math.cos(building.rotation);
+  const s = Math.sin(building.rotation);
+  const samples = [];
+
+  for (let dx = -paddedWidth / 2; dx <= paddedWidth / 2 + 1e-6; dx += step) {
+    for (let dz = -paddedDepth / 2; dz <= paddedDepth / 2 + 1e-6; dz += step) {
+      samples.push({
+        x: building.position.x + dx * c - dz * s,
+        z: building.position.z + dx * s + dz * c,
+      });
+    }
+  }
+
+  return samples;
+}
+
+function boundsOverlap(a, b, margin = 0) {
+  return (
+    a.minX < b.maxX + margin &&
+    a.maxX + margin > b.minX &&
+    a.minZ < b.maxZ + margin &&
+    a.maxZ + margin > b.minZ
+  );
 }
 
 // 1. Seven districts exist, IDs are unique, and every district is populated.
@@ -216,5 +259,95 @@ const plannedRoadIds = ALL_PLANNED_ROADS.map((road) => road.id);
 ok("planned road ids are unique", new Set(plannedRoadIds).size === plannedRoadIds.length);
 const routeIds = [...EVACUATION_ROUTES, ...EMERGENCY_RESPONSE_ROUTES].map((route) => route.id);
 ok("route ids are unique", new Set(routeIds).size === routeIds.length);
+
+// 10. Building catalog and footprints. The catalog joins every planned landmark
+//     plus the existing evacuation-shelter anchor to a renderer, footprint and
+//     structural vocabulary. Footprints must clear live roads, water, district
+//     boundaries and each other before the scene can render them.
+const counts = getBuildingCounts();
+ok("building catalog has 39 structures", counts.structures === 39);
+ok("building catalog keeps 38 planned landmarks", counts.planned === 38);
+ok("building catalog includes 1 existing shelter anchor", counts.existing === 1);
+ok("building catalog has 13 building families", Object.keys(BUILDING_FAMILIES).length === 13);
+ok("building catalog has 13 render types", BUILDING_RENDER_TYPES.length === 13);
+ok("building catalog has 4 site types", Object.keys(SITE_TYPES).length === 4);
+ok("catalog landmarks match planned plus shelter", CATALOG_LANDMARKS.length === 39);
+ok("all planned landmarks are catalogued", PLANNED_LANDMARKS.every((landmark) => Boolean(getBuildingById(landmark.id))));
+ok(
+  "catalog landmark ids are unique",
+  new Set(CITY_BUILDINGS.map((building) => building.id)).size === CITY_BUILDINGS.length
+);
+ok("all render types are known", CITY_BUILDINGS.every((building) => BUILDING_RENDER_TYPES.includes(building.render)));
+ok("all 13 render types are used", new Set(CITY_BUILDINGS.map((building) => building.render)).size === 13);
+ok("all family ids are known", CITY_BUILDINGS.every((building) => !building.family || Boolean(BUILDING_FAMILIES[building.family])));
+ok("all 13 building families are used", new Set(CITY_BUILDINGS.map((building) => building.family).filter(Boolean)).size === 13);
+ok("all site types are used", new Set(CITY_BUILDINGS.map((building) => building.siteType).filter(Boolean)).size === 4);
+ok("all structures use a known style", CITY_BUILDINGS.every((building) => Boolean(BUILDING_STYLES[building.style])));
+ok(
+  "all structural parts are supported",
+  CITY_BUILDINGS.flatMap((building) => building.structuralParts).every((part) =>
+    SUPPORTED_STRUCTURAL_PARTS.includes(part)
+  )
+);
+
+for (const building of CITY_BUILDINGS) {
+  const targetDistrict = DISTRICTS.find((district) => district.id === building.districtId);
+  const samples = sampleFootprint(building);
+  const heights = samples.map((point) => getTerrainHeight(point.x, point.z));
+  const blockedSamples = samples.filter((point) => !isWalkable(point.x, point.z));
+  const roadSamples = samples.filter(
+    (point) => isOnAnyRoad(point.x, point.z) || isOnBridgeDeck(point.x, point.z, 2)
+  );
+  const outsideSamples = samples.filter(
+    (point) => !isInDistrict(targetDistrict, point.x, point.z)
+  );
+
+  ok(
+    `${building.id} has a positive footprint`,
+    building.footprint.length === 2 && building.footprint.every((value) => value > 0)
+  );
+  ok(
+    `${building.id} has a family or site type`,
+    Boolean(building.family ?? building.siteType)
+  );
+  ok(`${building.id} has structural parts`, building.structuralParts.length > 0);
+  ok(`${building.id} is centered in ${building.districtId}`, getDistrictAt(building.position.x, building.position.z)?.id === building.districtId);
+  ok(`${building.id} footprint avoids water`, blockedSamples.length === 0);
+  ok(`${building.id} footprint avoids roads`, roadSamples.length === 0);
+  ok(`${building.id} footprint stays in ${building.districtId}`, outsideSamples.length === 0);
+  ok(`${building.id} sits above sea level`, heights.every((height) => height > 0));
+  ok(`${building.id} stays below 100 m`, heights.every((height) => height < 100));
+  ok(
+    `${building.id} building height is positive`,
+    !building.isBuilding || building.height > 0
+  );
+}
+
+let catalogOverlaps = 0;
+for (let i = 0; i < CITY_BUILDINGS.length; i += 1) {
+  for (let j = i + 1; j < CITY_BUILDINGS.length; j += 1) {
+    if (boundsOverlap(CITY_BUILDINGS[i].footprintBounds, CITY_BUILDINGS[j].footprintBounds, 1)) {
+      catalogOverlaps += 1;
+    }
+  }
+}
+ok("catalog footprints do not overlap with 1 m clearance", catalogOverlaps === 0);
+
+const shelterBuilding = getBuildingById("evacuation-shelter");
+const shelterRouteEnd = EVACUATION_ROUTES[0].waypoints.at(-1);
+ok(
+  "shelter building sits beside the evacuation route endpoint",
+  Math.hypot(
+    shelterBuilding.position.x - shelterRouteEnd.x,
+    shelterBuilding.position.z - shelterRouteEnd.z
+  ) <= 15
+);
+ok(
+  "shelter building does not cover the evacuation route endpoint",
+  shelterRouteEnd.x < shelterBuilding.footprintBounds.minX ||
+    shelterRouteEnd.x > shelterBuilding.footprintBounds.maxX ||
+    shelterRouteEnd.z < shelterBuilding.footprintBounds.minZ ||
+    shelterRouteEnd.z > shelterBuilding.footprintBounds.maxZ
+);
 
 console.log(`\nCITY LAYOUT OK — ${checks} checks passed`);
