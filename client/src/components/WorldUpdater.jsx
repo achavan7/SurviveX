@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { hazardsRegistry } from "../game/hazards.js";
+import { fireSpreadController } from "../game/fireSpread.js";
 import { createFrameThrottle } from "../game/performance.js";
+import { multiplayerClient } from "../services/multiplayer.js";
 
 const AMMO_DRAIN_PER_SEC = 25;
 
@@ -34,11 +36,14 @@ export default function WorldUpdater({
       hazardState.activeHazard?.active &&
       (!consumeExtinguisherAmmo || consumeExtinguisherAmmo(AMMO_DRAIN_PER_SEC * dt))
     ) {
-      const extinguishResult = hazardState.activeHazard.extinguish(0.5);
+      const targetHazard = hazardState.activeHazard;
+      fireSpreadController.dampenHazard(targetHazard.id, 3.0);
+      const extinguishResult = targetHazard.extinguish(0.5);
       if (!extinguishResult) {
-        hazardsRegistry.particleSystem.emit(hazardState.activeHazard.position, 5);
+        hazardsRegistry.particleSystem.emit(targetHazard.position, 5);
       } else {
-        onFireExtinguished?.();
+        multiplayerClient.sendExtinguishFire(targetHazard.id, 0.5);
+        onFireExtinguished?.(targetHazard.id);
       }
     }
   });

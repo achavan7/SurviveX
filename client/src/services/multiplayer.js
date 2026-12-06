@@ -52,6 +52,7 @@ class MultiplayerClient {
     this.client = null;
     this.room = null;
     this.onStateChange = null;
+    this.disasterListeners = new Set();
     this.lastMoveInput = null;
     this.throttledSendMove = throttle((x, y, z, rotY) => {
       if (!this.room) return;
@@ -110,6 +111,26 @@ class MultiplayerClient {
     // development, never the raw message.
     this.room.onMessage("disasterStart", (message) => {
       if (DEV_MODE) debug("multiplayer", "Disaster event", { type: message?.type });
+      this.emitDisasterEvent({ ...message, messageType: "disasterStart" });
+    });
+
+    this.room.onMessage("disasterEnd", (message) => {
+      if (DEV_MODE) debug("multiplayer", "Disaster end", { type: message?.type });
+      this.emitDisasterEvent({ ...message, messageType: "disasterEnd" });
+    });
+
+    this.room.onMessage("disasterEvent", (message) => {
+      if (DEV_MODE) debug("multiplayer", "Fire event", { type: message?.type });
+      this.emitDisasterEvent({ ...message, messageType: "disasterEvent" });
+    });
+
+    this.room.onMessage("fireExtinguished", (message) => {
+      if (DEV_MODE) debug("multiplayer", "Fire extinguished event");
+      this.emitDisasterEvent({
+        ...message,
+        type: "fireExtinguished",
+        messageType: "fireExtinguished",
+      });
     });
 
     this.room.onMessage("playerJoined", () => {
@@ -142,6 +163,29 @@ class MultiplayerClient {
   sendAction(type, data) {
     if (!this.room) return;
     this.room.send(type, data);
+  }
+
+  onDisasterEvent(listener) {
+    if (typeof listener !== "function") return () => {};
+    this.disasterListeners.add(listener);
+    return () => {
+      this.disasterListeners.delete(listener);
+    };
+  }
+
+  emitDisasterEvent(event) {
+    for (const listener of this.disasterListeners) {
+      listener(event);
+    }
+  }
+
+  triggerDisaster(disasterType) {
+    this.sendAction("disasterTrigger", { disasterType });
+  }
+
+  sendExtinguishFire(fireId, strength = 0.5) {
+    if (!fireId) return;
+    this.sendAction("extinguishFire", { fireId, strength });
   }
 
   leave() {
