@@ -13,7 +13,14 @@ import Ocean from "./Ocean.jsx";
 import Roads from "./Roads.jsx";
 import ResidentialArea from "./ResidentialArea.jsx";
 import Beachfront from "./Beachfront.jsx";
+import CityBuildings from "./CityBuildings.jsx";
 import FireHazard from "./FireHazard.jsx";
+import Vegetation from "./Vegetation.jsx";
+import StreetFurniture from "./StreetFurniture.jsx";
+import BeachDetails from "./BeachDetails.jsx";
+import HarbourDetails from "./HarbourDetails.jsx";
+import ResidentialDetails from "./ResidentialDetails.jsx";
+import HillRiverDetails from "./HillRiverDetails.jsx";
 import { WALKABLE_BOUNDS } from "./coastalBounds.js";
 
 const SUN_POSITION = [220, 340, 160];
@@ -115,6 +122,13 @@ export default function CoastalWorld({
         <Roads />
         <Beachfront />
         <ResidentialArea />
+        <CityBuildings />
+        <Vegetation />
+        <StreetFurniture />
+        <BeachDetails />
+        <HarbourDetails />
+        <ResidentialDetails />
+        <HillRiverDetails />
         <FireHazard
           id="coastal-beachfire"
           position={[200, 0.5, -200]}

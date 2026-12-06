@@ -175,13 +175,21 @@ export function getDistrictAt(x, z) {
 // ---------------------------------------------------------------------------
 //
 // `status: "existing"` entries point at features already in the scene.
-// `status: "planned"` entries are the Milestone 1 placement plan; their final
-// footprints will be resolved in Milestone 3 against building geometry.
+// `status: "planned"` entries are Milestone 1 placements whose coordinates were
+// refined in Milestone 3 so their building footprints clear the live roads and
+// water. Footprints themselves live in buildingCatalog.js.
 
 const bridgeMidpoint = (bridge) => ({
   x: (bridge.start.x + bridge.end.x) / 2,
   z: (bridge.start.z + bridge.end.z) / 2,
 });
+
+// The shelter route still ends at the original evacuation anchor. The building
+// sits just north of it so a 20 m x 14 m footprint does not cover the hill road.
+const shelterBuildingPosition = {
+  x: EVACUATION_SHELTER.LOCATION.x,
+  z: EVACUATION_SHELTER.LOCATION.z + 10,
+};
 
 export const LANDMARKS = Object.freeze([
   // --- Existing anchors (no duplicated coordinates) -----------------------
@@ -191,17 +199,17 @@ export const LANDMARKS = Object.freeze([
   { id: "harbour-quay", name: "Fishing Harbour Quay", districtId: "D04", position: { x: HARBOUR_QUAY.x, z: HARBOUR_QUAY.z }, kind: "quay", status: "existing" },
   { id: "harbour-basin", name: "Harbour Basin", districtId: "D04", position: { x: HARBOR.CENTER.x, z: HARBOR.CENTER.z }, kind: "water", status: "existing" },
   { id: "residential-streets", name: "Residential Streets", districtId: "D02", position: { x: -30, z: 200 }, kind: "neighbourhood", status: "existing" },
-  { id: "evacuation-shelter", name: "Hill Evacuation Shelter", districtId: "D06", position: { x: EVACUATION_SHELTER.LOCATION.x, z: EVACUATION_SHELTER.LOCATION.z }, kind: "shelter", status: "existing" },
+  { id: "evacuation-shelter", name: "Hill Evacuation Shelter", districtId: "D06", position: shelterBuildingPosition, kind: "shelter", status: "existing" },
   { id: "hill-centre", name: "Hill Summit", districtId: "D06", position: { x: HILLS.CENTER.x, z: HILLS.CENTER.z }, kind: "terrain", status: "existing" },
   { id: "highway-bridge", name: "Highway River Bridge", districtId: "D07", position: bridgeMidpoint(BRIDGES[0]), kind: "bridge", status: "existing" },
   { id: "market-bridge", name: "Market River Bridge", districtId: "D07", position: bridgeMidpoint(BRIDGES[1]), kind: "bridge", status: "existing" },
 
   // --- District 01: Beachfront -------------------------------------------
-  { id: "lifeguard-west", name: "Lifeguard Tower West", districtId: "D01", position: { x: -260, z: -268 }, kind: "lifeguard-tower", status: "planned" },
-  { id: "lifeguard-east", name: "Lifeguard Tower East", districtId: "D01", position: { x: -40, z: -268 }, kind: "lifeguard-tower", status: "planned" },
+  { id: "lifeguard-west", name: "Lifeguard Tower West", districtId: "D01", position: { x: -260, z: -264 }, kind: "lifeguard-tower", status: "planned" },
+  { id: "lifeguard-east", name: "Lifeguard Tower East", districtId: "D01", position: { x: -40, z: -264 }, kind: "lifeguard-tower", status: "planned" },
   { id: "beach-restaurant", name: "Beach Restaurant", districtId: "D01", position: { x: -190, z: -235 }, kind: "restaurant", status: "planned" },
   { id: "beach-cafe", name: "Beach Café", districtId: "D01", position: { x: 60, z: -232 }, kind: "cafe", status: "planned" },
-  { id: "beach-parking", name: "Beach Parking", districtId: "D01", position: { x: -300, z: -210 }, kind: "parking", status: "planned" },
+  { id: "beach-parking", name: "Beach Parking", districtId: "D01", position: { x: -300, z: -214 }, kind: "parking", status: "planned" },
 
   // --- District 02: Residential ------------------------------------------
   { id: "community-water", name: "Public Water Point", districtId: "D02", position: { x: -20, z: 180 }, kind: "water-point", status: "planned" },
@@ -209,44 +217,44 @@ export const LANDMARKS = Object.freeze([
   { id: "apartment-block", name: "Apartment Block", districtId: "D02", position: { x: 40, z: 240 }, kind: "apartment", status: "planned" },
 
   // --- District 03: Commercial -------------------------------------------
-  { id: "market-hall", name: "Main Market Hall", districtId: "D03", position: { x: -45, z: 20 }, kind: "market", status: "planned" },
+  { id: "market-hall", name: "Main Market Hall", districtId: "D03", position: { x: -40, z: 20 }, kind: "market", status: "planned" },
   { id: "grocery", name: "Grocery Store", districtId: "D03", position: { x: 40, z: 40 }, kind: "shop", status: "planned" },
   { id: "pharmacy", name: "Pharmacy", districtId: "D03", position: { x: 60, z: -40 }, kind: "pharmacy", status: "planned" },
-  { id: "bank-atm", name: "Bank & ATM", districtId: "D03", position: { x: -60, z: -60 }, kind: "bank", status: "planned" },
-  { id: "commercial-cafe", name: "Town Café", districtId: "D03", position: { x: 30, z: 70 }, kind: "cafe", status: "planned" },
+  { id: "bank-atm", name: "Bank & ATM", districtId: "D03", position: { x: -42, z: -70 }, kind: "bank", status: "planned" },
+  { id: "commercial-cafe", name: "Town Café", districtId: "D03", position: { x: 30, z: 52 }, kind: "cafe", status: "planned" },
   { id: "bus-stop", name: "Town Bus Stop", districtId: "D03", position: { x: 10, z: -150 }, kind: "bus-stop", status: "planned" },
-  { id: "commercial-parking", name: "Market Parking", districtId: "D03", position: { x: 60, z: -120 }, kind: "parking", status: "planned" },
-  { id: "office-block", name: "Office Block", districtId: "D03", position: { x: 120, z: 30 }, kind: "office", status: "planned" },
+  { id: "commercial-parking", name: "Market Parking", districtId: "D03", position: { x: 40, z: -95 }, kind: "parking", status: "planned" },
+  { id: "office-block", name: "Office Block", districtId: "D03", position: { x: 100, z: 20 }, kind: "office", status: "planned" },
 
   // --- District 04: Fishing Harbour --------------------------------------
-  { id: "harbour-office", name: "Harbour Office", districtId: "D04", position: { x: 265, z: -190 }, kind: "office", status: "planned" },
+  { id: "harbour-office", name: "Harbour Office", districtId: "D04", position: { x: 273, z: -196 }, kind: "office", status: "planned" },
   { id: "warehouse-a", name: "Fish Warehouse A", districtId: "D04", position: { x: 300, z: -150 }, kind: "warehouse", status: "planned" },
   { id: "warehouse-b", name: "Fish Warehouse B", districtId: "D04", position: { x: 320, z: -180 }, kind: "warehouse", status: "planned" },
-  { id: "lighthouse", name: "Harbour Lighthouse", districtId: "D04", position: { x: 345, z: -270 }, kind: "lighthouse", status: "planned" },
+  { id: "lighthouse", name: "Harbour Lighthouse", districtId: "D04", position: { x: 338, z: -238 }, kind: "lighthouse", status: "planned" },
   { id: "container-yard", name: "Container Yard", districtId: "D04", position: { x: 310, z: -120 }, kind: "storage", status: "planned" },
   { id: "harbour-crane", name: "Harbour Crane", districtId: "D04", position: { x: 270, z: -205 }, kind: "crane", status: "planned" },
 
   // --- District 05: Emergency Services -----------------------------------
-  { id: "hospital", name: "District Hospital", districtId: "D05", position: { x: -280, z: -60 }, kind: "hospital", status: "planned" },
-  { id: "ambulance-bay", name: "Ambulance Bay", districtId: "D05", position: { x: -255, z: -55 }, kind: "ambulance-bay", status: "planned" },
-  { id: "fire-station", name: "Fire Station", districtId: "D05", position: { x: -310, z: -20 }, kind: "fire-station", status: "planned" },
+  { id: "hospital", name: "District Hospital", districtId: "D05", position: { x: -292, z: -74 }, kind: "hospital", status: "planned" },
+  { id: "ambulance-bay", name: "Ambulance Bay", districtId: "D05", position: { x: -272, z: -82 }, kind: "ambulance-bay", status: "planned" },
+  { id: "fire-station", name: "Fire Station", districtId: "D05", position: { x: -324, z: -10 }, kind: "fire-station", status: "planned" },
   { id: "police-station", name: "Police Station", districtId: "D05", position: { x: -215, z: -90 }, kind: "police-station", status: "planned" },
   { id: "response-centre", name: "Emergency Response Centre", districtId: "D05", position: { x: -275, z: 40 }, kind: "response-centre", status: "planned" },
-  { id: "emergency-parking", name: "Emergency Parking", districtId: "D05", position: { x: -245, z: -110 }, kind: "parking", status: "planned" },
+  { id: "emergency-parking", name: "Emergency Parking", districtId: "D05", position: { x: -228, z: -118 }, kind: "parking", status: "planned" },
 
   // --- District 06: Hills & Evacuation -----------------------------------
   { id: "communication-tower", name: "Communication Tower", districtId: "D06", position: { x: -250, z: 330 }, kind: "tower", status: "planned" },
   { id: "viewpoint-west", name: "West Viewpoint", districtId: "D06", position: { x: -320, z: 180 }, kind: "viewpoint", status: "planned" },
-  { id: "viewpoint-east", name: "East Viewpoint", districtId: "D06", position: { x: -200, z: 220 }, kind: "viewpoint", status: "planned" },
-  { id: "hillside-house-a", name: "Hillside House A", districtId: "D06", position: { x: -180, z: 195 }, kind: "house", status: "planned" },
-  { id: "hillside-house-b", name: "Hillside House B", districtId: "D06", position: { x: -235, z: 220 }, kind: "house", status: "planned" },
+  { id: "viewpoint-east", name: "East Viewpoint", districtId: "D06", position: { x: -194, z: 220 }, kind: "viewpoint", status: "planned" },
+  { id: "hillside-house-a", name: "Hillside House A", districtId: "D06", position: { x: -180, z: 187 }, kind: "house", status: "planned" },
+  { id: "hillside-house-b", name: "Hillside House B", districtId: "D06", position: { x: -243, z: 216 }, kind: "house", status: "planned" },
 
   // --- District 07: River & Infrastructure -------------------------------
-  { id: "pumping-station", name: "Water Pumping Station", districtId: "D07", position: { x: 145, z: 80 }, kind: "pumping-station", status: "planned" },
-  { id: "drainage-outfall", name: "Drainage Outfall", districtId: "D07", position: { x: 180, z: -120 }, kind: "drainage", status: "planned" },
+  { id: "pumping-station", name: "Water Pumping Station", districtId: "D07", position: { x: 168, z: 78 }, kind: "pumping-station", status: "planned" },
+  { id: "drainage-outfall", name: "Drainage Outfall", districtId: "D07", position: { x: 174, z: -120 }, kind: "drainage", status: "planned" },
   { id: "electrical-substation", name: "Electrical Substation", districtId: "D07", position: { x: 230, z: 60 }, kind: "substation", status: "planned" },
-  { id: "river-park-west", name: "West Riverfront Park", districtId: "D07", position: { x: 135, z: 120 }, kind: "park", status: "planned" },
-  { id: "river-park-east", name: "East Riverfront Park", districtId: "D07", position: { x: 235, z: -40 }, kind: "park", status: "planned" },
+  { id: "river-park-west", name: "West Riverfront Park", districtId: "D07", position: { x: 157, z: 122 }, kind: "park", status: "planned" },
+  { id: "river-park-east", name: "East Riverfront Park", districtId: "D07", position: { x: 220, z: -38 }, kind: "park", status: "planned" },
 ]);
 
 export function getLandmarksByDistrict(districtId) {
