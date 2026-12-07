@@ -149,7 +149,9 @@ export default function ResidentialDetails() {
 
   return (
     <group name="residential-details">
-      {elements}
+      {elements.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

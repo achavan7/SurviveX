@@ -128,7 +128,9 @@ export default function HarbourDetails() {
 
   return (
     <group name="harbour-details">
-      {elements}
+      {elements.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

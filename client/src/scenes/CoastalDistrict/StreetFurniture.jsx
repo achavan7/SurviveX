@@ -182,7 +182,9 @@ export default function StreetFurniture() {
 
   return (
     <group name="street-furniture">
-      {elements}
+      {elements.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

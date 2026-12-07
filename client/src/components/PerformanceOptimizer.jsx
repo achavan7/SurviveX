@@ -21,7 +21,7 @@ export function usePerformanceOptimization() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
     // Shadow map quality
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.minFilter = THREE.LinearFilter;
     renderer.shadowMap.mapSize.set(1024, 1024);
 

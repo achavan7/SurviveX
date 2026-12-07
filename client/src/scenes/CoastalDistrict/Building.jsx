@@ -218,9 +218,12 @@ function Windows({ width, depth, storeys, floorHeight, family, palette }) {
 
   return (
     <group name="windows">
-      {panes.map((pane) => (
-        <WindowPane key={pane.key} {...pane} palette={palette} name={`window-${pane.key}`} />
-      ))}
+      {panes.map((pane) => {
+        const { key, ...rest } = pane;
+        return (
+          <WindowPane key={key} {...rest} palette={palette} name={`window-${key}`} />
+        );
+      })}
     </group>
   );
 }
