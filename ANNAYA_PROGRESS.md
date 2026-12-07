@@ -42,3 +42,26 @@
 - **Buildings & Interiors:** `buildingCatalog.js` (39 catalogued structures), `Building.jsx`, `BuildingTypes.js`, `buildingGeometry.js`, `CityBuildings.jsx`, `ResidentialArea.jsx`, `Beachfront.jsx`, `Interior.jsx`, `BuildingInteriors.jsx`, `interactables.js`.
 - **World Details & Props:** `Vegetation.jsx`, `StreetFurniture.jsx`, `BeachDetails.jsx`, `HarbourDetails.jsx`, `ResidentialDetails.jsx`, `HillRiverDetails.jsx`.
 - **Hazards, Damage & Optimization Helpers:** `client/src/game/hazards.js` (`FireHazard`, `SmokeParticleSystem`, `HazardsRegistry`), `CoastalDistrict/FireHazard.jsx` (coastal point-particle fires), `CoastalDistrict/damage.js`, `CoastalDistrict/DisasterManager.jsx`, `CoastalDistrict/LODManager.jsx`, and `client/src/components/PerformanceOptimizer.jsx`.
+
+---
+
+## Coastal Environment Development Tasks & Milestone Audit
+
+Inspection of `origin/main` (through PR `#23`) and `feature/ananya-fire-hazard` shows which parts of the 7-milestone roadmap already exist and what remains to be built:
+
+| Milestone | Scope | Current Status in Repo |
+|---|---|---|
+| **M1 — Understand the 3D Environment** | Inspect R3F, Classroom, `terrain.js`, `coastalMission.js`, camera/lighting/player, assets; write `ANNAYA_PROGRESS.md` | **Complete** (documented in this file) |
+| **M2 — Coastal Terrain & Geography** | Landmass, ocean, beach, river, harbour, hills, collision preservation | **Already in `origin/main`** (`terrain.js`, `TerrainMesh.jsx`, `Ocean.jsx`, `Beach.jsx`, `River.jsx` via PRs `#9`–`#11`; verified by `check-phase2.mjs`) |
+| **M3 — Roads & Buildings** | Road network, residential, hotels, market, warehouses, bridges, hospital, police, school, shelter | **Already in `origin/main`** (`roads.js`, `Roads.jsx`, `buildingCatalog.js`, `Building.jsx`, `CityBuildings.jsx`, `ResidentialArea.jsx`, `Beachfront.jsx` via PRs `#11`, `#20`–`#21`) |
+| **M4 — Environment & World Details** | Palms, vegetation, streetlights, signs, boats, benches, beach & harbour details | **Already in `origin/main`** (`Vegetation.jsx`, `StreetFurniture.jsx`, `BeachDetails.jsx`, `HarbourDetails.jsx`, `ResidentialDetails.jsx`, `HillRiverDetails.jsx` via PR `#20`) |
+| **M5 — Fire Visual System** | Interactive `FireHazard.jsx`, intensity-driven `ParticleSystem.jsx`, smoke visuals, classroom fire mesh + trigger zone, server event sync | **Implemented on `feature/ananya-fire-hazard` (`57aae36`)** (`fireSpread.js`, `components/FireHazard.jsx`, `ParticleSystem.jsx`, `Classroom.jsx`, `multiplayer.js`, `WorldUpdater.jsx`, `App.jsx`, `check-fire-system.mjs`) |
+| **M6 — Lighting & Atmosphere** | Sky/daylight enhancement, shadows, building materials polish, coastal ambience, environmental audio (`gameSettings.js`) | **Remaining** — `CoastalWorld.jsx` uses flat `#a9cede` background and `gameSettings.js` notes no audio engine is wired yet |
+| **M7 — Environment Optimization** | Instancing repeated props/vegetation, real LOD wiring, Coastal shadow map & rendering overhead reduction | **Remaining** — `Vegetation.jsx` / `StreetFurniture.jsx` create individual `new THREE.Mesh` draw calls, `LODManager.jsx` hooks are stubs, and `CoastalWorld.jsx` uses a `2048×2048` shadow map without `PerformanceOptimizer` |
+
+### Specific Tasks Identified for Milestones 6 & 7
+1. **Lighting & Sky Atmosphere (M6):** Upgrade `CoastalWorld.jsx` with procedural coastal sky/sun atmosphere, tuned directional shadow bounds/intensity, and warm Goa-style daylight material consistency across `BuildingTypes.js` / `CoastalWorld.jsx` while keeping `Classroom.jsx` intact.
+2. **Environmental Audio Engine (M6):** Add a lightweight Web Audio API soundscape (coastal ocean surf, wind breeze, fire crackle) respecting `gameSettings` (`masterVolume`, `alertsVolume`, `muted`) in `App.jsx`.
+3. **Instancing Repeated Environmental Objects (M7):** Convert high-count individual `THREE.Mesh` objects in `Vegetation.jsx` (and repeated streetlights/props in `StreetFurniture.jsx` / detail components) into `<instancedMesh>` batches to drastically cut draw calls.
+4. **LOD & Renderer Optimization (M7):** Replace stubbed hooks in `LODManager.jsx` with working distance-based visibility/detail logic, wire `PerformanceOptimizer.jsx` / `1024×1024` shadow map sizing in `CoastalWorld.jsx`, and verify player movement & collisions (`check-collision.mjs`, `check-phase2.mjs`, `check-city-layout.mjs`, and live browser check).
+
