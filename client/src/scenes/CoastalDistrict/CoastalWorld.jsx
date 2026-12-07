@@ -4,6 +4,7 @@
 
 import { Suspense, useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
+import { Sky } from "@react-three/drei";
 import * as THREE from "three";
 
 import TerrainMesh from "./TerrainMesh.jsx";
@@ -24,7 +25,7 @@ import ResidentialDetails from "./ResidentialDetails.jsx";
 import HillRiverDetails from "./HillRiverDetails.jsx";
 import { WALKABLE_BOUNDS } from "./coastalBounds.js";
 
-const SUN_POSITION = [220, 340, 160];
+const SUN_POSITION = [220, 185, 160];
 
 // Debug overlay for the playable map boundary.
 function WalkableBounds() {
@@ -93,17 +94,25 @@ export default function CoastalWorld({
 }) {
   return (
     <>
-      <color attach="background" args={["#a9cede"]} />
-      <fog attach="fog" args={["#c2dbe6", 380, 1500]} />
+      <color attach="background" args={["#9ed0eb"]} />
+      <fog attach="fog" args={["#cfe5f0", 340, 1450]} />
 
       <Suspense fallback={null}>
-        <hemisphereLight args={["#e2f2ff", "#5c6448", 0.75]} />
-        <ambientLight intensity={0.25} />
+        <Sky
+          distance={4500}
+          sunPosition={SUN_POSITION}
+          turbidity={4.2}
+          rayleigh={1.15}
+          mieCoefficient={0.005}
+          mieDirectionalG={0.82}
+        />
+        <hemisphereLight args={["#cceeff", "#78694e", 0.85]} />
+        <ambientLight intensity={0.22} />
 
         <directionalLight
           position={SUN_POSITION}
-          intensity={2.1}
-          color="#fff2dc"
+          intensity={2.25}
+          color="#fff0d4"
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
@@ -113,7 +122,7 @@ export default function CoastalWorld({
           shadow-camera-bottom={-450}
           shadow-camera-near={1}
           shadow-camera-far={1200}
-          shadow-bias={-0.0004}
+          shadow-bias={-0.00035}
         />
 
         <Ocean />
