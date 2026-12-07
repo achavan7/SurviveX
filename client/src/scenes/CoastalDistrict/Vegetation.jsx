@@ -139,7 +139,9 @@ export default function Vegetation() {
 
   return (
     <group name="vegetation">
-      {elements}
+      {elements.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

@@ -729,7 +729,9 @@ export default function BuildingInteriors() {
 
   return (
     <group name="building-interiors">
-      {elements}
+      {elements.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

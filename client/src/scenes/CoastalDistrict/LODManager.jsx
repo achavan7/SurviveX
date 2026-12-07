@@ -138,13 +138,13 @@ export function mergeAdjacentGeometries(geometries) {
  * @param {import('three').WebGLRenderer} renderer - The Three.js renderer
  * @param {Object} options - Performance options
  * @param {number} options.dpr - Maximum device pixel ratio (default: 1.5)
- * @param {number} options.shadowMapType - Shadow map type (default: PCFSoftShadowMap)
+ * @param {number} options.  shadowMapType - Shadow map type (default: PCFShadowMap)
  * @param {boolean} options.logWarnings - Whether to log Three.js deprecation warnings (default: true)
  * @returns {import('three').WebGLRenderer} The configured renderer
  */
 export function configurePerformance(renderer, {
   dpr = 1.5,
-  shadowMapType = THREE.PCFSoftShadowMap,
+  shadowMapType = THREE.PCFShadowMap,
   logWarnings = true,
 } = {}) {
   // Cap DPR to avoid Retina screen overload
