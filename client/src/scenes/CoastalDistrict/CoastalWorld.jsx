@@ -23,6 +23,8 @@ import BeachDetails from "./BeachDetails.jsx";
 import HarbourDetails from "./HarbourDetails.jsx";
 import ResidentialDetails from "./ResidentialDetails.jsx";
 import HillRiverDetails from "./HillRiverDetails.jsx";
+import DistanceLODGroup from "./DistanceLODGroup.jsx";
+import { configurePerformance } from "./LODManager.jsx";
 import { WALKABLE_BOUNDS } from "./coastalBounds.js";
 
 const SUN_POSITION = [220, 185, 160];
@@ -157,6 +159,12 @@ export default function CoastalWorld({
   showBounds = false,
   debugStats = false,
 }) {
+  const { gl } = useThree();
+
+  useEffect(() => {
+    configurePerformance(gl, { dpr: 1.5 });
+  }, [gl]);
+
   return (
     <>
       <color attach="background" args={["#9ed0eb"]} />
@@ -179,8 +187,8 @@ export default function CoastalWorld({
           intensity={2.25}
           color="#fff0d4"
           castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
           shadow-camera-left={-450}
           shadow-camera-right={450}
           shadow-camera-top={450}
@@ -202,10 +210,18 @@ export default function CoastalWorld({
         <BuildingInteriors />
         <Vegetation />
         <StreetFurniture />
-        <BeachDetails />
-        <HarbourDetails />
-        <ResidentialDetails />
-        <HillRiverDetails />
+        <DistanceLODGroup position={[-50, 0, -260]} maxDistance={280}>
+          <BeachDetails />
+        </DistanceLODGroup>
+        <DistanceLODGroup position={[265, 0, -230]} maxDistance={280}>
+          <HarbourDetails />
+        </DistanceLODGroup>
+        <DistanceLODGroup position={[-30, 12, 200]} maxDistance={300}>
+          <ResidentialDetails />
+        </DistanceLODGroup>
+        <DistanceLODGroup position={[-120, 25, 160]} maxDistance={340}>
+          <HillRiverDetails />
+        </DistanceLODGroup>
         <FireHazard
           id="coastal-beachfire"
           position={[200, 0.5, -200]}
