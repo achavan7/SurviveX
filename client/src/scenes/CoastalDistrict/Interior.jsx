@@ -240,7 +240,9 @@ export default function Interior({ building, position, size, rotation }) {
 
   return (
     <group name={`interior-${building?.id ?? "generic"}`}>
-      {els}
+      {els.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

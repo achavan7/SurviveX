@@ -333,6 +333,28 @@ export default function App({ onExitWorld }) {
     [disasterState]
   );
 
+  // Sync server disaster broadcasts (disasterStart / disasterEnd / FIRE_START / FIRE_OUT)
+  // into the EmergencyAlert state while keeping local KeyE/trigger-zone fallback intact.
+  useEffect(() => {
+    const unsubscribe = multiplayerClient.onDisasterEvent((event) => {
+      if (!event) return;
+      if (event.messageType === "disasterStart" && event.type) {
+        setDisasterState(event);
+      } else if (event.messageType === "disasterEnd") {
+        setDisasterState("none");
+      } else if (event.type === "FIRE_START") {
+        if (event.fireId) extinguishedFireIdsRef.current.delete(event.fireId);
+        setDisasterState((prev) => (prev === "none" ? event : prev));
+      } else if (
+        (event.type === "FIRE_OUT" || event.type === "FIRE_CLEARED") &&
+        hazardsRegistry.getAllActiveHazards().length === 0
+      ) {
+        setDisasterState("none");
+      }
+    });
+    return unsubscribe;
+  }, []);
+
   // Join the Colyseus room once a session is confirmed. The game stays fully
   // playable in local mode if the multiplayer server is unavailable.
   useEffect(() => {
@@ -494,8 +516,21 @@ export default function App({ onExitWorld }) {
     [disasterState]
   );
 
-  const handleFireExtinguished = useCallback(() => {
+  const extinguishedFireIdsRef = useRef(new Set());
+
+  const handleFireTriggerZoneEnter = useCallback(() => {
+    setDisasterState((prev) => (prev === "none" ? "fire" : prev));
+  }, []);
+
+  const handleFireExtinguished = useCallback((fireId) => {
+    if (fireId) {
+      if (extinguishedFireIdsRef.current.has(fireId)) return;
+      extinguishedFireIdsRef.current.add(fireId);
+    }
     setFiresExtinguished((count) => count + 1);
+    if (hazardsRegistry.getAllActiveHazards().length === 0) {
+      setDisasterState((prev) => (prev === "fire" ? "none" : prev));
+    }
   }, []);
 
   // The id is passed in explicitly so async restore/start flows can complete
@@ -883,7 +918,14 @@ export default function App({ onExitWorld }) {
 
         {scene === "classroom" ? (
           <>
-            <Classroom activeProp={activeProp} />
+            <Classroom
+              activeProp={activeProp}
+              playerRef={playerRef}
+              phase={isPlaying ? "playing" : phase}
+              paused={paused || settingsOpen}
+              onFireTriggerZoneEnter={handleFireTriggerZoneEnter}
+              onFireExtinguished={handleFireExtinguished}
+            />
             <Player
               bodyRef={playerRef}
               active={isPlaying}

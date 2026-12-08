@@ -123,7 +123,9 @@ export default function BeachDetails() {
 
   return (
     <group name="beach-details">
-      {elements}
+      {elements.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

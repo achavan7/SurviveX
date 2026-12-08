@@ -166,7 +166,9 @@ export default function HillRiverDetails() {
 
   return (
     <group name="hill-river-details">
-      {elements}
+      {elements.map((el, i) => (
+        <primitive key={el.uuid || i} object={el} />
+      ))}
     </group>
   );
 }

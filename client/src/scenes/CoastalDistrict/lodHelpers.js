@@ -55,7 +55,7 @@ export function mergeAdjacentGeometries(geometries) {
  */
 export function configurePerformance(
   renderer,
-  { dpr = 1.5, shadowMapType = THREE.PCFSoftShadowMap } = {}
+  { dpr = 1.5, shadowMapType = THREE.PCFShadowMap } = {}
 ) {
   if (!renderer) return renderer;
   const deviceDpr = typeof window !== "undefined" ? (window.devicePixelRatio || 1) : 1;

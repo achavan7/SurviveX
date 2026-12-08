@@ -735,7 +735,11 @@ export default function BuildingInteriors() {
   return (
     <group name="building-interiors">
       {buildingGroups.map((group) => (
-        <DistanceLODGroup key={group.id} position={group.position} maxDistance={150}>
+        <DistanceLODGroup
+          key={group.id}
+          position={group.position}
+          maxDistance={150}
+        >
           {group.meshes.map((mesh, idx) => (
             <primitive key={`${group.id}-${idx}`} object={mesh} />
           ))}
